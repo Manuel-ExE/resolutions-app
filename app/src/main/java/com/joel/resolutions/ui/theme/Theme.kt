@@ -42,17 +42,23 @@ object IWillColors {
     val Surface = Color(0xFFFDFEFF)
     val SurfaceMuted = Color(0xB8FDFEFF)          // rgba(253,254,255,0.72)
     val DoneFill = Color(0xFFEEF5F6)
-    val Glass = Color(0x99FFFFFF)                 // translucent frosted glass over hero gradient
-    val GlassStrong = Color(0xDBFFFFFF)           // stronger frosted glass for floating nav bar
-    val GlassBorder = Color(0xB8FFFFFF)           // crisp white glass highlight border
+    val Glass = Color(0xECFFFFFF)                 // crisp airy white card over mint->sky gradient (matches iWill screenshots)
+    val GlassStrong = Color(0xF7FFFFFF)           // bright white floating nav bar & dialog cards
+    val GlassBorder = Color(0xCCFFFFFF)           // subtle crisp white edge
     val GlassLight = Color(0x59FFFFFF)            // rgba(255,255,255,0.35)
-    val DarkGlass = Color(0xB8182226)             // derived dark glass fill
-    val DarkGlassStrong = Color(0xE0162024)       // derived dark floating nav fill
-    val DarkGlassBorder = Color(0x339FD8C8)       // derived dark mint-tinted hairline border
+    val DarkGlass = Color(0xD9162024)             // derived dark card fill
+    val DarkGlassStrong = Color(0xED162024)       // derived dark floating nav fill
+    val DarkGlassBorder = Color(0x2E9FD8C8)       // derived dark mint-tinted hairline border
     val Ink = Color(0xFF17191B)
     val InkSoft = Color(0xFF3D4448)
     val InkMuted = Color(0xFF51595E)
     val Outline = Color(0xFFE9EBEC)               // rgba(23,25,27,0.10) over Surface
+    val YellowCard = Color(0xFFFFEE58)            // sunny iWill Progress streak card yellow
+    val YellowSoft = Color(0xFFFFF7C2)            // soft cream circle inside streak card
+    val DarkYellowCard = Color(0xFF383211)        // derived dark mode streak card
+    val DarkYellowSoft = Color(0xFF4D4518)        // derived dark mode cream circle
+    val MintPill = Color(0xFFA0EEDD)              // active tab pill in bottom nav bar
+    val MintDisc = Color(0xFFC8F3E8)              // circular row icon disc background
 
     // Signature tints
     val Mint = Color(0xFFA0EEDD)

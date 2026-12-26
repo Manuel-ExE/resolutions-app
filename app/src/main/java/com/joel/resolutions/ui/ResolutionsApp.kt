@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
@@ -49,14 +50,30 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.border
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -99,12 +116,26 @@ import com.joel.resolutions.data.ProgressEngine
 import com.joel.resolutions.data.ReminderScheduler
 import com.joel.resolutions.data.StreakReminderScheduler
 import com.joel.resolutions.ui.theme.GlassCard
+import com.joel.resolutions.ui.theme.IWillChoicePill
 import com.joel.resolutions.ui.theme.IWillColors
+import com.joel.resolutions.ui.theme.IWillDashedSuggestionPill
+import com.joel.resolutions.ui.theme.IWillEyebrow
+import com.joel.resolutions.ui.theme.IWillFlameLogoBadge
 import com.joel.resolutions.ui.theme.IWillHabits
+import com.joel.resolutions.ui.theme.IWillHeaderDisc
+import com.joel.resolutions.ui.theme.IWillIconDisc
 import com.joel.resolutions.ui.theme.IWillMetrics
+import com.joel.resolutions.ui.theme.IWillMintCard
+import com.joel.resolutions.ui.theme.IWillRowDivider
+import com.joel.resolutions.ui.theme.IWillSelectOptionCard
+import com.joel.resolutions.ui.theme.IWillSettingRow
+import com.joel.resolutions.ui.theme.IWillStackedFoldersIllustration
+import com.joel.resolutions.ui.theme.IWillSwitch
 import com.joel.resolutions.ui.theme.LocalIsDarkTheme
 import com.joel.resolutions.ui.theme.habitSwatchFor
 import com.joel.resolutions.ui.theme.iWillHeroBackdrop
+import com.joel.resolutions.ui.theme.iWillOnPrimaryInk
+import com.joel.resolutions.ui.theme.iWillPrimaryInk
 import androidx.compose.foundation.BorderStroke
 import com.joel.resolutions.data.ResolutionBackup
 import com.joel.resolutions.data.DeviceCalendarRepository
@@ -306,6 +337,8 @@ fun ResolutionsApp(dao: ResolutionDao, lifeDao: LifeReviewDao, todoDao: TodoDao,
                     onSearchQueryChange = { searchQuery = it },
                     onSeeAll = { tab = 1 },
                     onOpenInsights = { tab = 4 },
+                    onOpenBalance = { tab = 3 },
+                    onAdd = { create = true },
                     onToggleTheme = { enabled ->
                         val updated = profile.copy(darkTheme = enabled)
                         UserPreferences.save(context, updated)
@@ -556,6 +589,7 @@ private fun DynamicBottomMenu(
     onAdd: () -> Unit
 ) {
     val view = LocalView.current
+    val isDark = LocalIsDarkTheme.current
     fun cue(haptic: Int) {
         when (hapticIntensity.coerceIn(0, 2)) {
             1 -> view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -563,118 +597,96 @@ private fun DynamicBottomMenu(
         }
         view.playSoundEffect(SoundEffectConstants.CLICK)
     }
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = spring(stiffness = 520f),
-        label = "menu-arrow-rotation"
-    )
-    val pillCorner by animateFloatAsState(
-        targetValue = if (expanded) 28f else IWillMetrics.TabRadius.value,
-        animationSpec = spring(stiffness = 520f),
-        label = "menu-corner-radius"
-    )
-    val items = listOf(
-        t("nav_home") to Icons.Default.Home,
-        t("nav_goals") to Icons.Default.Star,
-        t("nav_calendar") to Icons.Default.CalendarMonth,
-        t("nav_balance") to Icons.Default.Balance,
-        t("nav_stats") to Icons.Default.Insights
-    )
+    // Iconic iWill floating white pill bar with raised centered black '+' button
     Box(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = IWillMetrics.ScreenGutter, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = IWillMetrics.ScreenGutter, vertical = 10.dp),
+        contentAlignment = Alignment.BottomCenter
     ) {
-        GlassCard(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .animateContentSize(spring(stiffness = 520f)),
-            shape = RoundedCornerShape(pillCorner.dp),
-            strong = true,
-            shadowElevation = 12.dp
+                .height(IWillMetrics.NavHeight)
+                .shadow(if (isDark) 10.dp else 12.dp, RoundedCornerShape(IWillMetrics.TabRadius), clip = false),
+            color = if (isDark) IWillColors.DarkGlassStrong else IWillColors.GlassStrong,
+            shape = RoundedCornerShape(IWillMetrics.TabRadius),
+            border = BorderStroke(1.dp, if (isDark) IWillColors.DarkGlassBorder else Color.White)
         ) {
-            AnimatedContent(
-                targetState = expanded,
-                transitionSpec = {
-                    (fadeIn(tween(180)) + scaleIn(initialScale = 0.92f)) togetherWith
-                        (fadeOut(tween(100)) + scaleOut(targetScale = 0.98f))
-                },
-                label = "menu-content-transition"
-            ) { isExpanded ->
-            if (isExpanded) {
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    items.forEachIndexed { index, (label, icon) ->
-                        DynamicNavItem(label, icon, selectedTab == index) {
-                            cue(HapticFeedbackConstants.VIRTUAL_KEY)
-                            onSelect(index)
-                        }
-                    }
-                    SmallAddButton(
-                        onClick = {
-                            cue(HapticFeedbackConstants.KEYBOARD_TAP)
-                            onAdd()
-                        },
-                        emphasized = true
-                    )
-                    IconButton(onClick = {
-                        cue(HapticFeedbackConstants.CONTEXT_CLICK)
-                        onToggle()
-                    }) {
-                        Icon(
-                            Icons.Default.ExpandMore,
-                            t("collapse_menu"),
-                            tint = Muted,
-                            modifier = Modifier.graphicsLayer { rotationZ = arrowRotation }
-                        )
-                    }
-                }
-            } else {
-                val (label, icon) = items[selectedTab.coerceIn(0, items.lastIndex)]
-                Row(
-                    Modifier.fillMaxWidth().clickable {
-                        cue(HapticFeedbackConstants.CONTEXT_CLICK)
-                        onToggle()
-                    }.padding(start = 8.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        Modifier.size(42.dp).background(Blue.copy(alpha = 0.16f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) { Icon(icon, label, tint = Blue, modifier = Modifier.size(21.dp)) }
-                    Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
-                        Text(label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text(t("open_menu"), color = Muted, fontSize = 10.sp)
+                    DynamicNavItem(t("nav_home"), if (selectedTab == 0) Icons.Default.Home else Icons.Outlined.Home, selectedTab == 0) {
+                        cue(HapticFeedbackConstants.VIRTUAL_KEY); onSelect(0)
                     }
-                    SmallAddButton(onClick = {
-                        cue(HapticFeedbackConstants.KEYBOARD_TAP)
-                        onAdd()
-                    })
-                    Icon(Icons.Default.ExpandLess, t("open_menu"), tint = Muted, modifier = Modifier.padding(horizontal = 8.dp).graphicsLayer { rotationZ = arrowRotation })
+                    DynamicNavItem(t("nav_goals"), if (selectedTab == 1) Icons.Default.Star else Icons.Outlined.StarOutline, selectedTab == 1) {
+                        cue(HapticFeedbackConstants.VIRTUAL_KEY); onSelect(1)
+                    }
+                }
+                Spacer(Modifier.width(74.dp))
+                Row(
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DynamicNavItem(t("nav_calendar"), if (selectedTab == 2) Icons.Default.CalendarMonth else Icons.Outlined.CalendarMonth, selectedTab == 2) {
+                        cue(HapticFeedbackConstants.VIRTUAL_KEY); onSelect(2)
+                    }
+                    DynamicNavItem(t("nav_stats"), if (selectedTab == 4) Icons.Default.Insights else Icons.Outlined.Insights, selectedTab == 4) {
+                        cue(HapticFeedbackConstants.VIRTUAL_KEY); onSelect(4)
+                    }
                 }
             }
-            }
+        }
+        // Raised centered glossy black '+' action circle overlapping the top edge
+        val fabBg = if (isDark) IWillColors.Mint else IWillColors.Ink
+        val fabFg = if (isDark) IWillColors.Ink else Color.White
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-IWillMetrics.NavRaise))
+                .size(64.dp)
+                .shadow(12.dp, CircleShape, clip = false)
+                .clip(CircleShape)
+                .background(
+                    Brush.verticalGradient(
+                        if (isDark) listOf(Color(0xFFBFF5E8), IWillColors.Mint)
+                        else listOf(Color(0xFF3A3E42), IWillColors.Ink)
+                    )
+                )
+                .border(2.dp, if (isDark) Color(0xFF284742) else Color.White, CircleShape)
+                .bouncyClick {
+                    cue(HapticFeedbackConstants.KEYBOARD_TAP)
+                    onAdd()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.Add, t("add_resolution"), tint = fabFg, modifier = Modifier.size(30.dp))
         }
     }
 }
 
 @Composable
 private fun SmallAddButton(onClick: () -> Unit, emphasized: Boolean = false) {
-    val scale by animateFloatAsState(
-        targetValue = if (emphasized) 1.08f else 1f,
-        animationSpec = spring(stiffness = 420f),
-        label = "add-button-scale"
-    )
+    val isDark = LocalIsDarkTheme.current
     FilledIconButton(
         onClick = onClick,
-        modifier = Modifier.size(42.dp).graphicsLayer { scaleX = scale; scaleY = scale },
-        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Blue, contentColor = Color.White)
-    ) { Icon(Icons.Default.Add, t("add_resolution"), modifier = Modifier.size(21.dp)) }
+        modifier = Modifier.size(44.dp),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = iWillPrimaryInk(),
+            contentColor = iWillOnPrimaryInk()
+        )
+    ) { Icon(Icons.Default.Add, t("add_resolution"), modifier = Modifier.size(22.dp)) }
 }
 
 /** Compact light/dark control styled like the reference app's rounded switches. */
@@ -725,24 +737,53 @@ private fun ThemeToggle(isDark: Boolean, onToggle: () -> Unit) {
 
 @Composable
 private fun DynamicNavItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, click: () -> Unit) {
+    val isDark = LocalIsDarkTheme.current
     val itemScale by animateFloatAsState(
-        targetValue = if (selected) 1.08f else 1f,
+        targetValue = if (selected) 1.04f else 1f,
         animationSpec = spring(stiffness = 420f),
         label = "menu-item-scale"
     )
+    val pillBg by animateColorAsState(
+        targetValue = when {
+            selected && isDark -> Color(0xFF194B40)
+            selected -> IWillColors.MintPill
+            else -> Color.Transparent
+        },
+        animationSpec = tween(180),
+        label = "nav-pill-bg"
+    )
+    val contentTint = when {
+        selected && isDark -> IWillColors.Mint
+        selected -> IWillColors.Ink
+        isDark -> Color(0xFF9BA3A8)
+        else -> IWillColors.InkMuted
+    }
     Column(
-        Modifier.width(58.dp).clickable { click() }.padding(vertical = 3.dp).graphicsLayer { scaleX = itemScale; scaleY = itemScale },
+        Modifier
+            .width(64.dp)
+            .clickable(onClick = click)
+            .padding(vertical = 4.dp)
+            .graphicsLayer { scaleX = itemScale; scaleY = itemScale },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             Modifier
-                .size(31.dp)
-                .background(if (selected) Blue.copy(alpha = 0.18f) else Color.Transparent, RoundedCornerShape(16.dp)),
+                .width(52.dp)
+                .height(32.dp)
+                .background(pillBg, RoundedCornerShape(IWillMetrics.RadiusPill)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, label, tint = if (selected) Blue else Muted, modifier = Modifier.size(19.dp))
+            Icon(icon, label, tint = contentTint, modifier = Modifier.size(21.dp))
         }
-        Text(label, color = if (selected) Blue else Muted, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+        Spacer(Modifier.height(2.dp))
+        Text(
+            label,
+            color = contentTint,
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -758,6 +799,8 @@ private fun HomeScreen(
     onSearchQueryChange: (String) -> Unit,
     onSeeAll: () -> Unit,
     onOpenInsights: () -> Unit,
+    onOpenBalance: () -> Unit = {},
+    onAdd: () -> Unit = {},
     onToggleTheme: (Boolean) -> Unit,
     onCheck: (Long) -> Unit,
     todoDao: TodoDao
@@ -786,37 +829,111 @@ private fun HomeScreen(
     var quoteSalt by remember { mutableLongStateOf(0L) }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = IWillMetrics.ScreenGutter, vertical = 18.dp),
+        contentPadding = PaddingValues(
+            start = IWillMetrics.ScreenGutter,
+            end = IWillMetrics.ScreenGutter,
+            top = 18.dp,
+            bottom = 28.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).background(Blue.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) { Text(userName.trim().firstOrNull()?.uppercase() ?: "R", color = Blue, fontWeight = FontWeight.Bold, fontSize = 21.sp) }
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "$timeGreeting, $welcomeName",
-                        color = Ink,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    )
-                    Text(
-                        if (profile.timeZoneId == AppTimeZone.FOLLOW_DEVICE)
-                            t("home_zone_device").format(zone.id)
-                        else
-                            t("home_zone_fixed").format(zone.id),
-                        color = Muted,
-                        fontSize = 12.sp
-                    )
+            Column(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IWillFlameLogoBadge()
+                    Spacer(Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IWillHeaderDisc(
+                            icon = Icons.Default.Balance,
+                            contentDescription = t("nav_balance"),
+                            onClick = onOpenBalance
+                        )
+                        IWillHeaderDisc(
+                            icon = if (profile.darkTheme) Icons.Default.DarkMode else Icons.Default.LightMode,
+                            contentDescription = t("dark_mode"),
+                            tint = if (profile.darkTheme) IWillColors.Mint else IWillColors.Ink,
+                            onClick = { onToggleTheme(!profile.darkTheme) }
+                        )
+                        IWillHeaderDisc(
+                            icon = Icons.Default.Settings,
+                            contentDescription = t("insights_backup_settings"),
+                            onClick = onOpenInsights
+                        )
+                    }
                 }
-                ThemeToggle(isDark = profile.darkTheme, onToggle = { onToggleTheme(!profile.darkTheme) })
-                IconButton(onClick = onOpenInsights) {
-                    Icon(Icons.Default.Insights, t("insights_backup_settings"), tint = Muted)
-                }
+                Spacer(Modifier.height(22.dp))
+                Text(
+                    text = formatLocalDate(today, "EEEE, MMMM d").uppercase(Locale.getDefault()),
+                    color = Muted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.0.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = timeGreeting,
+                    color = Ink,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 36.sp,
+                    lineHeight = 42.sp,
+                    letterSpacing = (-0.8).sp
+                )
+                Text(
+                    text = if (goals.isEmpty()) "Start with one small thing." else "Welcome back, $welcomeName.",
+                    color = if (LocalIsDarkTheme.current) Color(0xFFB4C0C4) else IWillColors.InkSoft,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
             }
         }
-        item {
-            StreakHeroCard(streaks, checks, goals, dailyProgress, today, zone)
+        if (goals.isEmpty()) {
+            item {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    IWillStackedFoldersIllustration()
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        t("start_one"),
+                        color = Ink,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        t("small_steps"),
+                        color = Muted,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Button(
+                        onClick = onAdd,
+                        modifier = Modifier.height(IWillMetrics.ButtonSecondaryHeight),
+                        shape = RoundedCornerShape(IWillMetrics.RadiusPill),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = iWillPrimaryInk(),
+                            contentColor = iWillOnPrimaryInk()
+                        ),
+                        contentPadding = PaddingValues(horizontal = 32.dp)
+                    ) {
+                        Text(t("get_started"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                }
+            }
+        } else {
+            item {
+                StreakHeroCard(streaks, checks, goals, dailyProgress, today, zone)
+            }
         }
         val completedCheckIns = checks.count { it.completed }
         val milestone = listOf(1, 7, 30, 100).firstOrNull { it == completedCheckIns }
@@ -841,17 +958,13 @@ private fun HomeScreen(
             }
         }
         item {
-            Surface(
-                color = BlueTint.copy(alpha = 0.85f),
-                shape = RoundedCornerShape(IWillMetrics.CardRadius),
-                border = BorderStroke(1.dp, if (LocalIsDarkTheme.current) IWillColors.DarkGlassBorder else IWillColors.GlassBorder)
-            ) {
-                Row(Modifier.fillMaxWidth().padding(start = 18.dp, top = 8.dp, bottom = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("“", color = Blue, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.width(6.dp))
-                    Text(QuoteLibrary.forDate(today, quoteSalt, LocalAppLanguage.current), color = Ink, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { quoteSalt++ }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Default.Shuffle, t("shuffle_quote"), tint = Blue, modifier = Modifier.size(17.dp))
+            IWillMintCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, top = 12.dp, bottom = 12.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("“", color = if (LocalIsDarkTheme.current) IWillColors.Mint else IWillColors.Ink, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.width(8.dp))
+                    Text(QuoteLibrary.forDate(today, quoteSalt, LocalAppLanguage.current), color = Ink, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { quoteSalt++ }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Default.Shuffle, t("shuffle_quote"), tint = if (LocalIsDarkTheme.current) IWillColors.Mint else IWillColors.Ink, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -879,17 +992,18 @@ private fun HomeScreen(
                 }
             }
         }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t("my_resolutions"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Text(t("see_all"), color = Muted, fontSize = 12.sp, modifier = Modifier.clickable(onClick = onSeeAll))
+        if (goals.isNotEmpty()) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IWillEyebrow(t("my_resolutions"), modifier = Modifier.weight(1f))
+                    Text(t("see_all"), color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onSeeAll))
+                }
             }
-        }
-        if (goals.isEmpty()) item { EmptyCard() }
-        else if (matchingGoals.isEmpty()) item { Text(t("no_match_search"), color = Muted, fontSize = 13.sp) }
-        else item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                matchingGoals.take(2).forEachIndexed { index, goal -> EnterAnimated(index, Modifier.weight(1f)) { MiniCard(goal, index, Modifier, today, zone) } }
+            if (matchingGoals.isEmpty()) item { Text(t("no_match_search"), color = Muted, fontSize = 13.sp) }
+            else item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    matchingGoals.take(2).forEachIndexed { index, goal -> EnterAnimated(index, Modifier.weight(1f)) { MiniCard(goal, index, Modifier, today, zone) } }
+                }
             }
         }
         item {
@@ -1711,10 +1825,33 @@ private fun StatsScreen(
     val overallPercent = if (goals.isEmpty()) 0 else (completedCount * 100 / goals.size).coerceIn(0, 100)
     val achievements = ProgressEngine.achievements(goals, checks, today, zone)
     var reflection by remember(todayReflection) { mutableStateOf(todayReflection) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text(t("your_insights"), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-        Text(t("every_checkin"), color = Muted, fontSize = 13.sp)
+    val dailyProgress = ProgressEngine.dailyProgress(goals, checks, today, zone)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = IWillMetrics.ScreenGutter, vertical = 18.dp)
+    ) {
+        Text(
+            t("your_insights"),
+            color = Ink,
+            fontSize = 36.sp,
+            lineHeight = 42.sp,
+            letterSpacing = (-0.8).sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            "Small wins, adding up.",
+            color = if (LocalIsDarkTheme.current) Color(0xFFB4C0C4) else IWillColors.InkSoft,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 2.dp)
+        )
         Spacer(Modifier.height(18.dp))
+        StreakHeroCard(streaks, checks, goals, dailyProgress, today, zone)
+        Spacer(Modifier.height(20.dp))
+        IWillEyebrow(t("my_resolutions"))
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(t("active_goals"), ProgressEngine.dailyProgress(goals, checks, today, zone).total.toString(), MintAccent, Modifier.weight(1f))
             StatCard(t("check_ins"), checks.count { it.completed }.toString(), PeriwinkleAccent, Modifier.weight(1f))
@@ -1858,41 +1995,32 @@ private fun StatsScreen(
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(20.dp))
+        IWillEyebrow("Preferences")
+        Spacer(Modifier.height(8.dp))
         GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(t("appearance"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(t("dark_mode_help"), color = Muted, fontSize = 11.sp)
-                }
-                Switch(checked = darkTheme, onCheckedChange = onThemeChange)
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(40.dp).background(BlueTint, RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Schedule, contentDescription = null, tint = Blue, modifier = Modifier.size(21.dp))
+            Column(Modifier.fillMaxWidth()) {
+                IWillSettingRow(
+                    title = t("appearance"),
+                    subtitle = t("dark_mode_help"),
+                    icon = Icons.Default.Palette,
+                    trailing = {
+                        IWillSwitch(checked = darkTheme, onCheckedChange = onThemeChange)
                     }
-                    Spacer(Modifier.width(11.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Daily streak reminder", color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(
-                            if (streakReminderEnabled) "Next check-in at %02d:%02d".format(streakReminderHour, streakReminderMinute)
-                            else "A gentle nudge before the day ends",
-                            color = Muted,
-                            fontSize = 11.sp
+                )
+                IWillRowDivider()
+                IWillSettingRow(
+                    title = "Daily streak reminder",
+                    subtitle = if (streakReminderEnabled) "Next check-in at %02d:%02d".format(streakReminderHour, streakReminderMinute)
+                    else "A gentle nudge before the day ends",
+                    icon = Icons.Default.Schedule,
+                    trailing = {
+                        IWillSwitch(
+                            checked = streakReminderEnabled,
+                            onCheckedChange = { onStreakReminderChange(it, streakReminderHour, streakReminderMinute) }
                         )
                     }
-                    Switch(
-                        checked = streakReminderEnabled,
-                        onCheckedChange = { onStreakReminderChange(it, streakReminderHour, streakReminderMinute) }
-                    )
-                }
+                )
                 if (streakReminderEnabled) {
                     var reminderTime by remember(streakReminderHour, streakReminderMinute) {
                         mutableStateOf("%02d:%02d".format(streakReminderHour, streakReminderMinute))
@@ -1909,101 +2037,145 @@ private fun StatsScreen(
                             }
                         },
                         label = { Text("Reminder time") },
-                        leadingIcon = { Icon(Icons.Default.Schedule, contentDescription = null, tint = Blue) },
+                        leadingIcon = { Icon(Icons.Default.Schedule, contentDescription = null, tint = Ink) },
                         supportingText = { Text("24-hour format · follows your device time zone") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
                     )
                 }
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Text(t("transition_mode"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(t("transition_mode_help"), color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.height(9.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    FilterChip(
-                        selected = !lowEndTransitions,
-                        onClick = { onTransitionModeChange(false) },
-                        label = { Text(t("full_screen_transitions")) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FilterChip(
-                        selected = lowEndTransitions,
-                        onClick = { onTransitionModeChange(true) },
-                        label = { Text(t("low_end_transitions")) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 if (Build.VERSION.SDK_INT >= 31) {
                     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                    if (!alarmManager.canScheduleExactAlarms()) {
-                        Text(t("exact_alarms"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(t("exact_alarms_help"), color = Muted, fontSize = 11.sp)
-                        TextButton(onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                                        .setData(Uri.parse("package:${context.packageName}"))
+                    val canExact = alarmManager.canScheduleExactAlarms()
+                    IWillRowDivider()
+                    IWillSettingRow(
+                        title = t("exact_alarms"),
+                        subtitle = t("exact_alarms_help"),
+                        icon = Icons.Default.NotificationsActive,
+                        iconBg = if (!canExact && !LocalIsDarkTheme.current) IWillColors.YellowCard else null,
+                        trailing = {
+                            if (canExact) {
+                                Text(
+                                    "Allowed",
+                                    color = IWillColors.Success,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                            } else {
+                                IWillChoicePill(
+                                    label = t("exact_alarms_enable"),
+                                    selected = true,
+                                    onClick = {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                                    .setData(Uri.parse("package:${context.packageName}"))
+                                            )
+                                        }
+                                    }
                                 )
                             }
-                        }) { Text(t("exact_alarms_enable"), color = Blue) }
-                        Spacer(Modifier.height(9.dp))
+                        }
+                    )
+                }
+                IWillRowDivider()
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IWillIconDisc(icon = Icons.Default.Vibration)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(t("haptic_feedback"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(t("haptic_feedback_help"), color = Muted, fontSize = 13.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(0 to "haptic_off", 1 to "haptic_light", 2 to "haptic_full").forEach { (level, label) ->
+                            IWillChoicePill(
+                                label = t(label),
+                                selected = hapticIntensity == level,
+                                onClick = { onHapticIntensityChange(level) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
-                Text(t("haptic_feedback"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(t("haptic_feedback_help"), color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.height(9.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(0 to "haptic_off", 1 to "haptic_light", 2 to "haptic_full").forEach { (level, label) ->
-                        FilterChip(
-                            selected = hapticIntensity == level,
-                            onClick = { onHapticIntensityChange(level) },
-                            label = { Text(t(label)) },
+                IWillRowDivider()
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    Text(t("transition_mode"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(t("transition_mode_help"), color = Muted, fontSize = 13.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        IWillChoicePill(
+                            label = t("full_screen_transitions"),
+                            selected = !lowEndTransitions,
+                            onClick = { onTransitionModeChange(false) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        IWillChoicePill(
+                            label = t("low_end_transitions"),
+                            selected = lowEndTransitions,
+                            onClick = { onTransitionModeChange(true) },
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(20.dp))
+        IWillEyebrow("Privacy & Data")
+        Spacer(Modifier.height(8.dp))
         GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Text(t("offline_privacy"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(t("offline_privacy_help"), color = Muted, fontSize = 11.sp)
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Text(t("about_app"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(t("version_info"), color = Blue, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-                Text(t("creators"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Text(t("backup_restore"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(t("backup_help"), color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) { Text(t("export_backup")) }
-                    OutlinedButton(onClick = { confirmRestore = true }, modifier = Modifier.fillMaxWidth()) { Text(t("restore_backup")) }
-                }
+            Column(Modifier.fillMaxWidth()) {
+                IWillSettingRow(
+                    title = t("offline_privacy"),
+                    subtitle = t("offline_privacy_help"),
+                    icon = Icons.Default.PrivacyTip
+                )
+                IWillRowDivider()
+                IWillSettingRow(
+                    title = t("export_backup"),
+                    subtitle = t("backup_help"),
+                    icon = Icons.Default.Save,
+                    onClick = onBackup
+                )
+                IWillRowDivider()
+                IWillSettingRow(
+                    title = t("restore_backup"),
+                    subtitle = t("restore_warning"),
+                    icon = Icons.Default.TrendingUp,
+                    onClick = { confirmRestore = true }
+                )
                 if (backupStatus.isNotBlank()) {
-                    Text(if (backupStatus == "backup_restored") t(backupStatus).format(backupStatusCount) else t(backupStatus), color = Blue, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                    Text(
+                        if (backupStatus == "backup_restored") t(backupStatus).format(backupStatusCount) else t(backupStatus),
+                        color = IWillColors.Success,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
+                    )
                 }
-                Text(t("restore_warning"), color = Muted, fontSize = 10.sp)
             }
         }
+        Spacer(Modifier.height(20.dp))
+        IWillEyebrow("About")
+        Spacer(Modifier.height(8.dp))
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+            Column(Modifier.fillMaxWidth()) {
+                IWillSettingRow(
+                    title = t("about_app"),
+                    subtitle = t("creators"),
+                    trailing = {
+                        Text(
+                            t("version_info"),
+                            color = Muted,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         if (confirmRestore) {
             AlertDialog(
                 onDismissRequest = { confirmRestore = false },
@@ -2021,7 +2193,7 @@ private fun StatsScreen(
     }
 }
 
-/** Prominent daily-streak card: animated count, motivation line, record chip and the last 7 days as dots. */
+/** Signature sunny yellow iWill streak card with flame icon disc and 7 large circular day bubbles. */
 @Composable
 private fun StreakHeroCard(
     streaks: com.joel.resolutions.data.StreakSummary,
@@ -2036,75 +2208,106 @@ private fun StreakHeroCard(
         animationSpec = tween(850, easing = FastOutSlowInEasing),
         label = "streak-count"
     )
-    val animatedBest by animateIntAsState(
-        targetValue = streaks.bestEverStreak,
-        animationSpec = tween(950, delayMillis = 80, easing = FastOutSlowInEasing),
-        label = "best-streak-count"
-    )
-    val days = (6 downTo 0).map { today.minusDays(it.toLong()) }
     val weeklyPercent = ProgressEngine.weeklyReview(goals, checks, today, zone).completionPercent
-    val animatedWeekly by animateIntAsState(
-        targetValue = weeklyPercent,
-        animationSpec = tween(1000, delayMillis = 140, easing = FastOutSlowInEasing),
-        label = "weekly-percent-count"
-    )
-    val animatedDone by animateIntAsState(
-        targetValue = dailyProgress.completed,
-        animationSpec = tween(650, easing = FastOutSlowInEasing),
-        label = "daily-completed-count"
-    )
     val isDark = LocalIsDarkTheme.current
-    val heroColors = if (isDark) {
-        listOf(Color(0xFF0E3B30), Color(0xFF144B4F), Color(0xFF1C3A50))
-    } else {
-        listOf(Color(0xFF0E6B55), Color(0xFF1B8675), Color(0xFF2E6E9E))
-    }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .shadow(if (isDark) 10.dp else 8.dp, RoundedCornerShape(IWillMetrics.CardRadius))
-            .clip(RoundedCornerShape(IWillMetrics.CardRadius))
-            .background(Brush.linearGradient(heroColors))
+    val cardBg = if (isDark) IWillColors.DarkYellowCard else IWillColors.YellowCard
+    val circleSoft = if (isDark) IWillColors.DarkYellowSoft else IWillColors.YellowSoft
+    val ink = if (isDark) Color(0xFFFFF3B0) else IWillColors.Ink
+    val mutedInk = if (isDark) Color(0xFFD6C97D) else Color(0xFF3D4448)
+    val firstDay = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+    val weekStart = today.with(TemporalAdjusters.previousOrSame(firstDay))
+    val weekDays = (0L..6L).map { weekStart.plusDays(it) }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = cardBg,
+        shape = RoundedCornerShape(IWillMetrics.CardRadius),
+        shadowElevation = if (isDark) 4.dp else 2.dp
     ) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("TODAY'S PROGRESS", color = Color.White.copy(alpha = .78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("$animatedDone", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp)
-                        Text(" / ${dailyProgress.total}", color = Color.White.copy(alpha = .65f), fontWeight = FontWeight.Bold, fontSize = 19.sp, modifier = Modifier.padding(bottom = 3.dp))
-                        Spacer(Modifier.width(7.dp))
-                    }
-                    Text(
-                        when {
-                            dailyProgress.total == 0 -> t("create_first_resolution")
-                            dailyProgress.percent >= 100 -> t("all_done_body")
-                            else -> "${dailyProgress.total - dailyProgress.completed} more to keep the streak alive."
-                        },
-                        color = Color.White.copy(alpha = .86f), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp)
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .background(circleSoft, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Outlined.LocalFireDepartment,
+                        contentDescription = null,
+                        tint = ink,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
-                ProgressRing(
-                    dailyProgress.percent,
-                    size = 72.dp,
-                    stroke = 7.dp,
-                    accent = Color.White,
-                    track = Color.White.copy(alpha = .25f),
-                    textColor = Color.White
-                )
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (animatedCount > 0) "$animatedCount-day streak" else "Start a streak",
+                        color = ink,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        lineHeight = 28.sp
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = when {
+                            dailyProgress.total == 0 -> "Finish everything on a day to begin one."
+                            dailyProgress.percent >= 100 -> "All ${dailyProgress.total} done today · $weeklyPercent% this week."
+                            else -> "${dailyProgress.completed}/${dailyProgress.total} done today · $weeklyPercent% this week."
+                        },
+                        color = mutedInk,
+                        fontSize = 14.sp,
+                        lineHeight = 19.sp
+                    )
+                }
             }
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    "${animatedCount}d 🔥" to "current streak",
-                    "${animatedBest}d" to "best streak",
-                    "$animatedWeekly%" to "this week"
-                ).forEach { (value, label) ->
+            Spacer(Modifier.height(18.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                weekDays.forEach { day ->
+                    val key = ProgressEngine.dayKey(day)
+                    val isToday = day == today
+                    val completed = checks.any { it.day == key && it.completed }
+                    val dayLetter = day.dayOfWeek
+                        .getDisplayName(TextStyle.NARROW, Locale.getDefault())
+                        .uppercase(Locale.getDefault())
+                        .take(1)
                     Column(
-                        Modifier.weight(1f).background(Color.White.copy(alpha = .16f), RoundedCornerShape(14.dp)).padding(horizontal = 11.dp, vertical = 9.dp)
+                        Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(value, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(label, color = Color.White.copy(alpha = .8f), fontSize = 10.sp)
+                        Text(
+                            dayLetter,
+                            color = ink,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Box(
+                            Modifier
+                                .size(38.dp)
+                                .background(
+                                    color = if (completed) ink else circleSoft,
+                                    shape = CircleShape
+                                )
+                                .border(
+                                    width = if (isToday) 2.dp else 1.dp,
+                                    color = if (isToday) ink else ink.copy(alpha = 0.16f),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (completed) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = if (isDark) IWillColors.Ink else Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -2530,180 +2733,476 @@ private fun CreateDialog(
     val targetIsAcceptable = resolvedTarget != null &&
         (!resolvedTarget.isBefore(today) || resolvedTarget == originalTarget)
 
-    AlertDialog(
+    var moreExpanded by remember { mutableStateOf(initial != null) }
+    val canSave = title.isNotBlank() && targetIsAcceptable && (!reminderEnabled || parsedReminderTime != null)
+    val isDark = LocalIsDarkTheme.current
+
+    val summaryText = buildString {
+        if (reminderEnabled && parsedReminderTime != null) {
+            val h = parsedReminderTime.first
+            val m = parsedReminderTime.second
+            val ampm = if (h < 12) "AM" else "PM"
+            val h12 = when { h == 0 -> 12; h > 12 -> h - 12; else -> h }
+            append("Reminds at %d:%02d %s".format(h12, m, ampm))
+        } else {
+            append("No reminder")
+        }
+        append(" · ")
+        append(
+            when (repeatType) {
+                RepeatType.DAILY -> "every day"
+                RepeatType.WEEKLY -> "weekly"
+                RepeatType.MONTHLY -> "monthly"
+                RepeatType.INTERVAL -> "every ${repeatInterval}d"
+                RepeatType.NONE -> "one-time"
+            }
+        )
+    }
+
+    Dialog(
         onDismissRequest = onClose,
-        title = { Text(if (initial == null) t("new_resolution") else t("edit_resolution"), fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text(t("what_achieve")) }, singleLine = true)
-                OutlinedTextField(note, { note = it }, label = { Text(t("notes_optional")) }, minLines = 2, maxLines = 3)
-                Text(t("templates"), color = Muted, fontSize = 12.sp)
-                Text(t("template_help"), color = Muted, fontSize = 10.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    AssistChip(onClick = { title = "Read regularly"; note = "Read for 15 minutes"; category = "Study" }, label = { Text(t("template_reading"), fontSize = 10.sp) })
-                    AssistChip(onClick = { title = "Exercise"; note = "Move for 20 minutes"; category = "Health" }, label = { Text(t("template_exercise"), fontSize = 10.sp) })
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    AssistChip(onClick = { title = "Save money"; note = "Set aside a small amount"; category = "Finance" }, label = { Text(t("template_savings"), fontSize = 10.sp) })
-                    AssistChip(onClick = { title = "Study"; note = "Study for 25 minutes"; category = "Study" }, label = { Text(t("template_study"), fontSize = 10.sp) })
-                }
-                Text(t("category"), color = Muted, fontSize = 12.sp)
-                // Flow-style rows so chips never stack letters vertically when the dialog is narrow.
-                listOf(
-                    listOf("Health", "Study", "Personal"),
-                    listOf("Career", "Finance")
-                ).forEach { rowItems ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        rowItems.forEach { item ->
-                            FilterChip(
-                                selected = category == item,
-                                onClick = { category = item },
-                                label = { Text(localizedCategory(item)) }
-                            )
-                        }
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .iWillHeroBackdrop()
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
+                // Top header: X + bold title
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = IWillMetrics.ScreenGutter, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Default.Close, t("cancel"), tint = Ink, modifier = Modifier.size(26.dp))
                     }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (initial == null) t("new_resolution") else t("edit_resolution"),
+                        color = Ink,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 26.sp,
+                        letterSpacing = (-0.5).sp
+                    )
                 }
-                OutlinedTextField(
-                    value = if (category in listOf("Health", "Study", "Personal", "Career", "Finance")) "" else category,
-                    onValueChange = { category = it },
-                    label = { Text(t("custom_category")) },
-                    placeholder = { Text(t("custom_category_hint")) },
-                    singleLine = true
-                )
-                Text(t("priority"), color = Muted, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf(1 to "low", 2 to "normal", 3 to "high").forEach { (value, key) ->
-                        FilterChip(selected = priority == value, onClick = { priority = value }, label = { Text(t(key)) })
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = pinned, onCheckedChange = { pinned = it })
-                    Text(t("pin_to_top"), color = Ink, fontSize = 13.sp)
-                }
-                Text(t("what_before"), color = Muted, fontSize = 12.sp)
-                Box {
-                    OutlinedButton(onClick = { typeMenuExpanded = true }) {
-                        Text(t(deadlineType.localizationKey))
-                    }
-                    DropdownMenu(
-                        expanded = typeMenuExpanded,
-                        onDismissRequest = { typeMenuExpanded = false }
+
+                // Scrollable body
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = IWillMetrics.ScreenGutter),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IWillEyebrow("I will...")
+                    Surface(
+                        color = if (isDark) IWillColors.DarkGlassStrong else Color.White,
+                        shape = RoundedCornerShape(IWillMetrics.RadiusPill),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        com.joel.resolutions.data.ResolutionDeadlineType.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(t(option.localizationKey)) },
-                                onClick = {
-                                    deadlineType = option
-                                    typeMenuExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-                if (needsChosenDate) {
-                    OutlinedButton(onClick = { showDatePicker = true }) {
-                        Text(
-                            if (deadlineType == com.joel.resolutions.data.ResolutionDeadlineType.BEFORE_BIRTHDAY) {
-                                if (birthdayMonth != null && birthdayDay != null) {
-                                    val birthday = LocalDate.of(2000, birthdayMonth!!, birthdayDay!!)
-                                    t("birthday_date").format(birthday.dayOfMonth, birthday.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()))
-                                } else t("choose_birthday")
-                            } else {
-                                t("choose_date").format(selectedDate.dayOfMonth, selectedDate.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()), selectedDate.year)
-                            }
+                        TextField(
+                            value = title,
+                            onValueChange = { title = it },
+                            placeholder = {
+                                Text(
+                                    t("what_achieve"),
+                                    color = Muted,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            },
+                            textStyle = MaterialTheme.typography.titleMedium.copy(
+                                color = Ink,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            singleLine = true,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                disabledContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent,
+                                cursorColor = iWillPrimaryInk()
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
-                } else {
-                    val resolved = com.joel.resolutions.data.ResolutionDeadlineRules.resolve(
-                        type = deadlineType,
-                        today = today
+
+                    // Dashed quick-suggestion pills
+                    if (initial == null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf(
+                                Triple("Drink some water", "Hydrate with a full glass", "Health"),
+                                Triple("Make my bed", "Start the day with a small win", "Personal"),
+                                Triple("Exercise 20 min", "Move for 20 minutes", "Health"),
+                                Triple("Read 10 pages", "Read for 15 minutes", "Study")
+                            ).forEach { (sTitle, sNote, sCat) ->
+                                IWillDashedSuggestionPill(
+                                    label = sTitle,
+                                    onClick = { title = sTitle; note = sNote; category = sCat }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    IWillEyebrow(t("repeat_schedule"))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(
+                            RepeatType.DAILY to "repeat_daily",
+                            RepeatType.WEEKLY to "repeat_weekly",
+                            RepeatType.NONE to "repeat_none"
+                        ).forEach { (value, label) ->
+                            IWillChoicePill(
+                                label = t(label),
+                                selected = repeatType == value,
+                                onClick = { repeatType = value }
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(
+                            RepeatType.MONTHLY to "repeat_monthly",
+                            RepeatType.INTERVAL to "repeat_interval"
+                        ).forEach { (value, label) ->
+                            IWillChoicePill(
+                                label = t(label),
+                                selected = repeatType == value,
+                                onClick = { repeatType = value }
+                            )
+                        }
+                    }
+
+                    if (repeatType == RepeatType.WEEKLY) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            java.time.DayOfWeek.entries.forEach { day ->
+                                val selected = day.name in repeatDays.split(',')
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .height(40.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                selected -> iWillPrimaryInk()
+                                                isDark -> IWillColors.DarkGlassStrong
+                                                else -> Color.White
+                                            }
+                                        )
+                                        .clickable {
+                                            val days = repeatDays.split(',').filter { it.isNotBlank() }.toMutableSet()
+                                            if (!days.add(day.name)) days.remove(day.name)
+                                            repeatDays = java.time.DayOfWeek.entries.filter { it.name in days }.joinToString(",") { it.name }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        day.name.take(2),
+                                        color = if (selected) iWillOnPrimaryInk() else Ink,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (repeatType == RepeatType.INTERVAL) {
+                        Surface(
+                            color = if (isDark) IWillColors.DarkGlassStrong else Color.White,
+                            shape = RoundedCornerShape(IWillMetrics.CardRadius),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = repeatInterval.toString(),
+                                onValueChange = { repeatInterval = it.toIntOrNull()?.coerceIn(1, 365) ?: repeatInterval },
+                                label = { Text(t("days_between_reminders")) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth().padding(14.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    IWillEyebrow("Reminder")
+                    IWillSelectOptionCard(
+                        title = t("daily_reminder"),
+                        subtitle = t("daily_notification_help"),
+                        icon = Icons.Default.NotificationsActive,
+                        selected = reminderEnabled,
+                        onClick = { reminderEnabled = true }
                     )
-                    Text(t("target_date_label").format(resolved.dayOfMonth, resolved.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()), resolved.year), color = Muted, fontSize = 12.sp)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t("daily_reminder"), color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(t("daily_notification_help"), color = Muted, fontSize = 10.sp)
-                        Text(t("android_reminder_delay"), color = Muted, fontSize = 9.sp)
-                    }
-                    Switch(checked = reminderEnabled, onCheckedChange = { reminderEnabled = it })
-                }
-                if (reminderEnabled) {
-                    OutlinedTextField(
-                        value = reminderTime,
-                        onValueChange = { reminderTime = it.filter { ch -> ch.isDigit() || ch == ':' }.take(5) },
-                        label = { Text(t("reminder_time_label")) },
-                        supportingText = { Text(t("24_hour_time_help")) },
-                        singleLine = true,
-                        isError = parsedReminderTime == null
+                    IWillSelectOptionCard(
+                        title = "No reminder",
+                        subtitle = "Just tap to mark it done whenever you finish",
+                        icon = Icons.Default.NotificationsOff,
+                        selected = !reminderEnabled,
+                        onClick = { reminderEnabled = false }
                     )
-                }
-                Text(t("repeat_schedule"), color = Muted, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(RepeatType.NONE to "repeat_none", RepeatType.DAILY to "repeat_daily", RepeatType.WEEKLY to "repeat_weekly").forEach { (value, label) ->
-                        FilterChip(selected = repeatType == value, onClick = { repeatType = value }, label = { Text(t(label), fontSize = 10.sp) })
+
+                    if (reminderEnabled) {
+                        Surface(
+                            color = if (isDark) IWillColors.DarkGlassStrong else Color.White,
+                            shape = RoundedCornerShape(IWillMetrics.CardRadius),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(16.dp)) {
+                                OutlinedTextField(
+                                    value = reminderTime,
+                                    onValueChange = { reminderTime = it.filter { ch -> ch.isDigit() || ch == ':' }.take(5) },
+                                    label = { Text(t("reminder_time_label")) },
+                                    supportingText = { Text(t("24_hour_time_help")) },
+                                    singleLine = true,
+                                    isError = parsedReminderTime == null,
+                                    leadingIcon = { Icon(Icons.Default.Schedule, contentDescription = null, tint = Ink) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(RepeatType.MONTHLY to "repeat_monthly", RepeatType.INTERVAL to "repeat_interval").forEach { (value, label) ->
-                        FilterChip(selected = repeatType == value, onClick = { repeatType = value }, label = { Text(t(label), fontSize = 10.sp) })
+
+                    // Expandable More options
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { moreExpanded = !moreExpanded }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("More options", color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text(
+                                "${localizedCategory(category)} · ${t(deadlineType.localizationKey)}",
+                                color = Muted,
+                                fontSize = 13.sp
+                            )
+                        }
+                        Icon(
+                            if (moreExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            tint = Ink
+                        )
                     }
+
+                    AnimatedVisibility(visible = moreExpanded) {
+                        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = note,
+                                    onValueChange = { note = it },
+                                    label = { Text(t("notes_optional")) },
+                                    minLines = 2,
+                                    maxLines = 3,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                IWillEyebrow(t("category"))
+                                listOf(
+                                    listOf("Health", "Study", "Personal"),
+                                    listOf("Career", "Finance")
+                                ).forEach { rowItems ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                        rowItems.forEach { item ->
+                                            IWillChoicePill(
+                                                label = localizedCategory(item),
+                                                selected = category == item,
+                                                onClick = { category = item }
+                                            )
+                                        }
+                                    }
+                                }
+                                OutlinedTextField(
+                                    value = if (category in listOf("Health", "Study", "Personal", "Career", "Finance")) "" else category,
+                                    onValueChange = { category = it },
+                                    label = { Text(t("custom_category")) },
+                                    placeholder = { Text(t("custom_category_hint")) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                IWillEyebrow(t("priority"))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(1 to "low", 2 to "normal", 3 to "high").forEach { (value, key) ->
+                                        IWillChoicePill(
+                                            label = t(key),
+                                            selected = priority == value,
+                                            onClick = { priority = value }
+                                        )
+                                    }
+                                }
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(t("pin_to_top"), color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                    IWillSwitch(checked = pinned, onCheckedChange = { pinned = it })
+                                }
+                                IWillEyebrow(t("what_before"))
+                                Box {
+                                    OutlinedButton(
+                                        onClick = { typeMenuExpanded = true },
+                                        shape = RoundedCornerShape(IWillMetrics.RadiusPill)
+                                    ) {
+                                        Text(t(deadlineType.localizationKey), color = Ink)
+                                    }
+                                    DropdownMenu(
+                                        expanded = typeMenuExpanded,
+                                        onDismissRequest = { typeMenuExpanded = false }
+                                    ) {
+                                        com.joel.resolutions.data.ResolutionDeadlineType.entries.forEach { option ->
+                                            DropdownMenuItem(
+                                                text = { Text(t(option.localizationKey)) },
+                                                onClick = {
+                                                    deadlineType = option
+                                                    typeMenuExpanded = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                                if (needsChosenDate) {
+                                    OutlinedButton(
+                                        onClick = { showDatePicker = true },
+                                        shape = RoundedCornerShape(IWillMetrics.RadiusPill)
+                                    ) {
+                                        Text(
+                                            if (deadlineType == com.joel.resolutions.data.ResolutionDeadlineType.BEFORE_BIRTHDAY) {
+                                                if (birthdayMonth != null && birthdayDay != null) {
+                                                    val birthday = LocalDate.of(2000, birthdayMonth!!, birthdayDay!!)
+                                                    t("birthday_date").format(birthday.dayOfMonth, birthday.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()))
+                                                } else t("choose_birthday")
+                                            } else {
+                                                t("choose_date").format(selectedDate.dayOfMonth, selectedDate.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()), selectedDate.year)
+                                            },
+                                            color = Ink
+                                        )
+                                    }
+                                } else {
+                                    val resolved = com.joel.resolutions.data.ResolutionDeadlineRules.resolve(
+                                        type = deadlineType,
+                                        today = today
+                                    )
+                                    Text(
+                                        t("target_date_label").format(resolved.dayOfMonth, resolved.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()), resolved.year),
+                                        color = Muted,
+                                        fontSize = 13.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
                 }
-                if (repeatType == RepeatType.WEEKLY) {
-                    Text(t("repeat_on"), color = Muted, fontSize = 11.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
-                        java.time.DayOfWeek.entries.forEach { day ->
-                            val selected = day.name in repeatDays.split(',')
-                            FilterChip(selected = selected, onClick = {
-                                val days = repeatDays.split(',').filter { it.isNotBlank() }.toMutableSet()
-                                if (!days.add(day.name)) days.remove(day.name)
-                                repeatDays = java.time.DayOfWeek.entries.filter { it.name in days }.joinToString(",") { it.name }
-                            }, label = { Text(day.name.take(2), fontSize = 9.sp) })
+
+                // Floating bright white bottom summary + CTA bar
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = IWillMetrics.ScreenGutter, vertical = 12.dp)
+                ) {
+                    Surface(
+                        color = if (isDark) IWillColors.DarkGlassStrong else IWillColors.GlassStrong,
+                        shape = RoundedCornerShape(IWillMetrics.CardRadius),
+                        shadowElevation = 10.dp,
+                        border = BorderStroke(1.dp, if (isDark) IWillColors.DarkGlassBorder else Color.White),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                summaryText,
+                                color = Ink,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = onClose,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(IWillMetrics.ButtonSecondaryHeight),
+                                    shape = RoundedCornerShape(IWillMetrics.RadiusPill),
+                                    border = BorderStroke(1.dp, if (isDark) IWillColors.DarkGlassBorder else IWillColors.Outline)
+                                ) {
+                                    Text(t("cancel"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                }
+                                Button(
+                                    enabled = canSave,
+                                    onClick = {
+                                        val target = requireNotNull(resolvedTarget)
+                                        val resolution = Resolution(
+                                            id = initial?.id ?: 0L,
+                                            title = title.trim(),
+                                            note = note.trim(),
+                                            category = category,
+                                            targetDate = com.joel.resolutions.data.ResolutionDeadlineRules.toEndOfDayEpochMillis(target, zone),
+                                            deadlineType = deadlineType.storageKey,
+                                            birthdayMonth = birthdayMonth,
+                                            birthdayDay = birthdayDay,
+                                            deviceCalendarEventId = initial?.deviceCalendarEventId,
+                                            deviceCalendarId = initial?.deviceCalendarId,
+                                            reminderEnabled = reminderEnabled,
+                                            reminderHour = parsedReminderTime?.first ?: 9,
+                                            reminderMinute = parsedReminderTime?.second ?: 0,
+                                            createdAt = initial?.createdAt ?: System.currentTimeMillis(),
+                                            archived = initial?.archived ?: false,
+                                            completedAt = initial?.completedAt,
+                                            pinned = pinned,
+                                            priority = priority,
+                                            repeatType = repeatType.storageKey,
+                                            repeatInterval = repeatInterval.coerceIn(1, 365),
+                                            repeatDays = repeatDays
+                                        )
+                                        onSave(resolution)
+                                        if (reminderEnabled) onRequestNotifications()
+                                    },
+                                    modifier = Modifier
+                                        .weight(1.2f)
+                                        .height(IWillMetrics.ButtonSecondaryHeight),
+                                    shape = RoundedCornerShape(IWillMetrics.RadiusPill),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = iWillPrimaryInk(),
+                                        contentColor = iWillOnPrimaryInk(),
+                                        disabledContainerColor = if (isDark) Color(0xFF2D383B) else Color(0xFF919496),
+                                        disabledContentColor = Color.White.copy(alpha = 0.7f)
+                                    )
+                                ) {
+                                    Text(
+                                        if (initial == null) t("create") else t("save_changes"),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-                if (repeatType == RepeatType.INTERVAL) {
-                    OutlinedTextField(
-                        value = repeatInterval.toString(),
-                        onValueChange = { repeatInterval = it.toIntOrNull()?.coerceIn(1, 365) ?: repeatInterval },
-                        label = { Text(t("days_between_reminders")) },
-                        singleLine = true
-                    )
-                }
             }
-        },
-        confirmButton = {
-            TextButton(enabled = title.isNotBlank() && targetIsAcceptable && (!reminderEnabled || parsedReminderTime != null), onClick = {
-                val target = requireNotNull(resolvedTarget)
-                val resolution = Resolution(
-                        id = initial?.id ?: 0L,
-                        title = title.trim(),
-                        note = note.trim(),
-                        category = category,
-                        targetDate = com.joel.resolutions.data.ResolutionDeadlineRules.toEndOfDayEpochMillis(target, zone),
-                        deadlineType = deadlineType.storageKey,
-                        birthdayMonth = birthdayMonth,
-                        birthdayDay = birthdayDay,
-                        deviceCalendarEventId = initial?.deviceCalendarEventId,
-                        deviceCalendarId = initial?.deviceCalendarId,
-                        reminderEnabled = reminderEnabled,
-                        reminderHour = parsedReminderTime?.first ?: 9,
-                        reminderMinute = parsedReminderTime?.second ?: 0,
-                        createdAt = initial?.createdAt ?: System.currentTimeMillis(),
-                        archived = initial?.archived ?: false,
-                        completedAt = initial?.completedAt,
-                        pinned = pinned,
-                        priority = priority,
-                        repeatType = repeatType.storageKey,
-                        repeatInterval = repeatInterval.coerceIn(1, 365),
-                        repeatDays = repeatDays
-                    )
-                onSave(resolution)
-                if (reminderEnabled) onRequestNotifications()
-            }) { Text(if (initial == null) t("create") else t("save_changes")) }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text(t("cancel")) } }
-    )
+        }
+    }
 
     if (showDatePicker) {
         DatePickerDialog(
