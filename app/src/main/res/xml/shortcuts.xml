@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_resolution"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_new_resolution"
+        android:shortcutLongLabel="@string/shortcut_new_resolution_long">
+        <intent
+            android:action="com.joel.resolutions.action.NEW_RESOLUTION"
+            android:targetPackage="com.joel.resolutions"
+            android:targetClass="com.joel.resolutions.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_goals"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_goals"
+        android:shortcutLongLabel="@string/shortcut_goals_long">
+        <intent
+            android:action="com.joel.resolutions.action.OPEN_GOALS"
+            android:targetPackage="com.joel.resolutions"
+            android:targetClass="com.joel.resolutions.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_insights"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_insights"
+        android:shortcutLongLabel="@string/shortcut_insights_long">
+        <intent
+            android:action="com.joel.resolutions.action.OPEN_INSIGHTS"
+            android:targetPackage="com.joel.resolutions"
+            android:targetClass="com.joel.resolutions.MainActivity" />
+    </shortcut>
+</shortcuts>

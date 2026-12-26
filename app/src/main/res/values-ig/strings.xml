@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">Ọganihu taa</string>
+    <string name="widget_progress">%1$d n’ime %2$d emechara</string>
+    <string name="widget_description">Lelee ọganihu taa n’anya nkenke</string>
+    <string name="shortcut_new_resolution">Mkpebi ọhụrụ</string>
+    <string name="shortcut_new_resolution_long">Mepụta mkpebi ọhụrụ</string>
+    <string name="shortcut_goals">Ebumnuche</string>
+    <string name="shortcut_goals_long">Mepee ebumnuche niile</string>
+    <string name="shortcut_insights">Ndụmọdụ</string>
+    <string name="shortcut_insights_long">Lelee ndụmọdụ ọganihu</string>
+    <string name="notification_channel_name">Ncheta mkpebi</string>
+    <string name="notification_channel_desc">Ncheta dị nro maka mkpebi na-arụ ọrụ</string>
+    <string name="notification_title">Oge eruola: %1$s</string>
+    <string name="notification_complete">Mechara</string>
+    <string name="notification_snooze">Zụra ihi 15</string>
+    <string name="widget_todo_title">Ọrụ</string>
+    <string name="widget_todo_count">Emechaa %1$d n’ime %2$d</string>
+    <string name="widget_todo_empty">Ọ nweghị ọrụ ugbu a</string>
+    <string name="widget_todo_hint">Mepee app iji tinye ọrụ</string>
+    <string name="widget_todo_toggle">Akara ọrụ</string>
+    <string name="widget_todo_description">Akara ndepụta gị site na ibe mbụ</string>
+</resources>

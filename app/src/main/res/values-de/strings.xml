@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">Heutiger Fortschritt</string>
+    <string name="widget_progress">%1$d von %2$d erledigt</string>
+    <string name="widget_description">Sehen Sie den heutigen Fortschritt auf einen Blick</string>
+    <string name="shortcut_new_resolution">Neues Ziel</string>
+    <string name="shortcut_new_resolution_long">Neues Ziel erstellen</string>
+    <string name="shortcut_goals">Ziele</string>
+    <string name="shortcut_goals_long">Alle Ziele öffnen</string>
+    <string name="shortcut_insights">Einblicke</string>
+    <string name="shortcut_insights_long">Fortschrittseinblicke ansehen</string>
+    <string name="notification_channel_name">Ziel-Erinnerungen</string>
+    <string name="notification_channel_desc">Sanfte Erinnerungen für aktive Ziele</string>
+    <string name="notification_title">Zeit für: %1$s</string>
+    <string name="notification_complete">Erledigt</string>
+    <string name="notification_snooze">15 Min. später</string>
+    <string name="widget_todo_title">Aufgaben</string>
+    <string name="widget_todo_count">%1$d von %2$d erledigt</string>
+    <string name="widget_todo_empty">Noch keine Aufgaben</string>
+    <string name="widget_todo_hint">App öffnen, um Aufgaben hinzuzufügen</string>
+    <string name="widget_todo_toggle">Aufgabe abhaken</string>
+    <string name="widget_todo_description">Hake deine Liste direkt vom Startbildschirm ab</string>
+</resources>

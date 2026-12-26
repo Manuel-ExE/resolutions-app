@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">تقدم اليوم</string>
+    <string name="widget_progress">%1$d من %2$d مكتملة</string>
+    <string name="widget_description">اطّلع على تقدم اليوم بنظرة سريعة</string>
+    <string name="shortcut_new_resolution">قرار جديد</string>
+    <string name="shortcut_new_resolution_long">أنشئ قرارًا جديدًا</string>
+    <string name="shortcut_goals">الأهداف</string>
+    <string name="shortcut_goals_long">افتح كل الأهداف</string>
+    <string name="shortcut_insights">الرؤى</string>
+    <string name="shortcut_insights_long">اعرض رؤى التقدم</string>
+    <string name="notification_channel_name">تذكيرات القرارات</string>
+    <string name="notification_channel_desc">تذكيرات لطيفة للقرارات النشطة</string>
+    <string name="notification_title">حان وقت: %1$s</string>
+    <string name="notification_complete">إكمال</string>
+    <string name="notification_snooze">غفوة 15 دقيقة</string>
+    <string name="widget_todo_title">المهام</string>
+    <string name="widget_todo_count">أُنجز %1$d من %2$d</string>
+    <string name="widget_todo_empty">لا مهام بعد</string>
+    <string name="widget_todo_hint">افتح التطبيق لإضافة مهام</string>
+    <string name="widget_todo_toggle">تحديد المهمة</string>
+    <string name="widget_todo_description">حدّد قائمتك من الشاشة الرئيسية</string>
+</resources>

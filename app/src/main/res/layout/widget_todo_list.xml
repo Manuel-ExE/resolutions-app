@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_todo_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="14dp"
+    android:background="@drawable/widget_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/widget_todo_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="To-do"
+            android:textColor="@color/widget_text"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_todo_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0 of 0 done"
+            android:textColor="@color/widget_muted"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_todo_row_1"
+        style="@style/WidgetTodoRow"
+        android:layout_marginTop="12dp">
+        <ImageView android:id="@+id/widget_todo_check_1" style="@style/WidgetTodoCheck" />
+        <TextView android:id="@+id/widget_todo_text_1" style="@style/WidgetTodoText" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/widget_todo_row_2"
+        style="@style/WidgetTodoRow">
+        <ImageView android:id="@+id/widget_todo_check_2" style="@style/WidgetTodoCheck" />
+        <TextView android:id="@+id/widget_todo_text_2" style="@style/WidgetTodoText" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/widget_todo_row_3"
+        style="@style/WidgetTodoRow">
+        <ImageView android:id="@+id/widget_todo_check_3" style="@style/WidgetTodoCheck" />
+        <TextView android:id="@+id/widget_todo_text_3" style="@style/WidgetTodoText" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/widget_todo_row_4"
+        style="@style/WidgetTodoRow">
+        <ImageView android:id="@+id/widget_todo_check_4" style="@style/WidgetTodoCheck" />
+        <TextView android:id="@+id/widget_todo_text_4" style="@style/WidgetTodoText" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_todo_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="No tasks yet"
+        android:textColor="@color/widget_muted"
+        android:textSize="13sp"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/widget_todo_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="Open the app to add tasks"
+        android:textColor="@color/widget_muted"
+        android:textSize="11sp" />
+</LinearLayout>

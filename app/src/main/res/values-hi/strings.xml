@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">आज की प्रगति</string>
+    <string name="widget_progress">%2$d में से %1$d पूरे</string>
+    <string name="widget_description">आज की प्रगति एक नज़र में देखें</string>
+    <string name="shortcut_new_resolution">नया लक्ष्य</string>
+    <string name="shortcut_new_resolution_long">नया लक्ष्य बनाएँ</string>
+    <string name="shortcut_goals">लक्ष्य</string>
+    <string name="shortcut_goals_long">सारे लक्ष्य खोलें</string>
+    <string name="shortcut_insights">जानकारी</string>
+    <string name="shortcut_insights_long">प्रगति की जानकारी देखें</string>
+    <string name="notification_channel_name">लक्ष्य रिमाइंडर</string>
+    <string name="notification_channel_desc">सक्रिय लक्ष्यों के लिए कोमल रिमाइंडर</string>
+    <string name="notification_title">समय हुआ: %1$s</string>
+    <string name="notification_complete">पूर्ण</string>
+    <string name="notification_snooze">15 मिनट बाद</string>
+    <string name="widget_todo_title">कार्य</string>
+    <string name="widget_todo_count">%2$d में से %1$d हो गए</string>
+    <string name="widget_todo_empty">अभी कोई कार्य नहीं</string>
+    <string name="widget_todo_hint">कार्य जोड़ने के लिए ऐप खोलें</string>
+    <string name="widget_todo_toggle">कार्य चिह्नित करें</string>
+    <string name="widget_todo_description">होम स्क्रीन से ही अपनी सूची चिह्नित करें</string>
+</resources>

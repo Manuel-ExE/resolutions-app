@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">Progresso de hoje</string>
+    <string name="widget_progress">%1$d de %2$d concluídas</string>
+    <string name="widget_description">Veja de relance o progresso de hoje</string>
+    <string name="shortcut_new_resolution">Nova meta</string>
+    <string name="shortcut_new_resolution_long">Criar uma nova meta</string>
+    <string name="shortcut_goals">Metas</string>
+    <string name="shortcut_goals_long">Abrir todas as metas</string>
+    <string name="shortcut_insights">Análises</string>
+    <string name="shortcut_insights_long">Ver análises de progresso</string>
+    <string name="notification_channel_name">Lembretes de metas</string>
+    <string name="notification_channel_desc">Lembretes gentis para metas ativas</string>
+    <string name="notification_title">Hora de: %1$s</string>
+    <string name="notification_complete">Concluir</string>
+    <string name="notification_snooze">Adiar 15 min</string>
+    <string name="widget_todo_title">Tarefas</string>
+    <string name="widget_todo_count">%1$d de %2$d feitas</string>
+    <string name="widget_todo_empty">Ainda não há tarefas</string>
+    <string name="widget_todo_hint">Abra o app para adicionar tarefas</string>
+    <string name="widget_todo_toggle">Marcar tarefa</string>
+    <string name="widget_todo_description">Marque sua lista direto da tela inicial</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">Progrès du jour</string>
+    <string name="widget_progress">%1$d sur %2$d terminées</string>
+    <string name="widget_description">Voyez d’un coup d’œil les progrès du jour</string>
+    <string name="shortcut_new_resolution">Nouvelle résolution</string>
+    <string name="shortcut_new_resolution_long">Créer une nouvelle résolution</string>
+    <string name="shortcut_goals">Objectifs</string>
+    <string name="shortcut_goals_long">Ouvrir tous les objectifs</string>
+    <string name="shortcut_insights">Analyses</string>
+    <string name="shortcut_insights_long">Voir les analyses de progression</string>
+    <string name="notification_channel_name">Rappels de résolutions</string>
+    <string name="notification_channel_desc">Des rappels discrets pour vos résolutions actives</string>
+    <string name="notification_title">C’est l’heure de : %1$s</string>
+    <string name="notification_complete">Terminé</string>
+    <string name="notification_snooze">Reporter 15 min</string>
+    <string name="widget_todo_title">À faire</string>
+    <string name="widget_todo_count">%1$d sur %2$d faites</string>
+    <string name="widget_todo_empty">Aucune tâche pour l’instant</string>
+    <string name="widget_todo_hint">Ouvrez l’app pour ajouter des tâches</string>
+    <string name="widget_todo_toggle">Cocher la tâche</string>
+    <string name="widget_todo_description">Cochez votre liste depuis l’écran d’accueil</string>
+</resources>

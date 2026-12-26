@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Resolutions - New Year and Goal Tracker</string>
+    <string name="widget_title">Today’s progress</string>
+    <string name="widget_progress">%1$d of %2$d complete</string>
+    <string name="widget_description">See today’s resolution progress at a glance</string>
+    <string name="shortcut_new_resolution">New resolution</string>
+    <string name="shortcut_new_resolution_long">Create a new resolution</string>
+    <string name="shortcut_goals">Goals</string>
+    <string name="shortcut_goals_long">Open all goals</string>
+    <string name="shortcut_insights">Insights</string>
+    <string name="shortcut_insights_long">View progress insights</string>
+    <string name="notification_channel_name">Resolution reminders</string>
+    <string name="notification_channel_desc">Gentle reminders for active resolutions</string>
+    <string name="notification_title">Time for: %1$s</string>
+    <string name="notification_complete">Complete</string>
+    <string name="notification_snooze">Snooze 15 min</string>
+    <string name="streak_notification_channel_name">Streak reminders</string>
+    <string name="streak_notification_channel_desc">Daily reminders to protect your resolution streak</string>
+    <string name="streak_notification_title">Protect your streak</string>
+    <string name="streak_notification_subtitle">Daily check-in</string>
+    <string name="streak_notification_empty">Your next streak starts with one small resolution. Open Resolutions to begin.</string>
+    <string name="streak_notification_complete">Amazing work — every resolution is checked in. You are on a %1$d-day streak.</string>
+    <string name="streak_notification_pending">You are %1$d of %2$d checked in. Finish today’s check-ins to keep your %3$d-day streak alive.</string>
+    <string name="widget_todo_title">To-do</string>
+    <string name="widget_todo_count">%1$d of %2$d done</string>
+    <string name="widget_todo_empty">No tasks yet</string>
+    <string name="widget_todo_hint">Open the app to add tasks</string>
+    <string name="widget_todo_toggle">Tick task</string>
+    <string name="widget_todo_description">Tick your to-do list straight from the home screen</string>
+</resources>

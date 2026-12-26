@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">Ci gaban yau</string>
+    <string name="widget_progress">%1$d daga %2$d an kammala</string>
+    <string name="widget_description">Duba ci gaban yau a kallo daya</string>
+    <string name="shortcut_new_resolution">Sabuwar manufa</string>
+    <string name="shortcut_new_resolution_long">Kirkiri sabuwar manufa</string>
+    <string name="shortcut_goals">Manufofi</string>
+    <string name="shortcut_goals_long">Buɗe dukkan manufofi</string>
+    <string name="shortcut_insights">Hasashen gani</string>
+    <string name="shortcut_insights_long">Duba hasashen ci gaba</string>
+    <string name="notification_channel_name">Tunatarwar manufofi</string>
+    <string name="notification_channel_desc">Tunatarwa mai laushi ga manufofi masu aiki</string>
+    <string name="notification_title">Lokaci ya yi: %1$s</string>
+    <string name="notification_complete">Kammala</string>
+    <string name="notification_snooze">Kai 15 min</string>
+    <string name="widget_todo_title">Ayyuka</string>
+    <string name="widget_todo_count">%1$d daga %2$d an yi</string>
+    <string name="widget_todo_empty">Babu ayyuka tukuna</string>
+    <string name="widget_todo_hint">Buɗe app ɗin ka ƙara ayyuka</string>
+    <string name="widget_todo_toggle">Yanka aiki</string>
+    <string name="widget_todo_description">Yanka jerinka daga allon gida</string>
+</resources>

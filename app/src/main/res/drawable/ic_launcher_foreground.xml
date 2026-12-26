@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soft circle background accent -->
+    <path
+        android:fillColor="#347DE5"
+        android:pathData="M54,30c-13.255,0 -24,10.745 -24,24s10.745,24 24,24 24,-10.745 24,-24 -10.745,-24 -24,-24z"/>
+    <!-- Check mark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48.5,58.5l-6.5,-6.5l-3,3l9.5,9.5l17.5,-17.5l-3,-3z"/>
+    <!-- Small star / goal accent -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.85"
+        android:pathData="M70,40l1.5,3.5l3.5,0.5l-2.5,2.5l0.6,3.5L70,48l-3.1,1.5l0.6,-3.5l-2.5,-2.5l3.5,-0.5z"/>
+</vector>

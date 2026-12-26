@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">Ìtẹ̀síwájú òní</string>
+    <string name="widget_progress">%1$d nínú %2$d ti parí</string>
+    <string name="widget_description">Wo ìtẹ̀síwájú òní ní ìyọ̀ọ́sọ́sọ</string>
+    <string name="shortcut_new_resolution">Ìpinnu tuntun</string>
+    <string name="shortcut_new_resolution_long">Ṣẹ̀dá ìpinnu tuntun</string>
+    <string name="shortcut_goals">Àfojúsùn</string>
+    <string name="shortcut_goals_long">Ṣí gbogbo àfojúsùn sílẹ̀</string>
+    <string name="shortcut_insights">Ìwòye</string>
+    <string name="shortcut_insights_long">Wo ìwòye ìtẹ̀síwájú</string>
+    <string name="notification_channel_name">Ìfìsẹ̀yìn ìpinnu</string>
+    <string name="notification_channel_desc">Ìfìsẹ̀yìn àmọ̀ fún àwọn ìpinnu ṣiṣẹ́</string>
+    <string name="notification_title">Àsìkò tí ó ti tó: %1$s</string>
+    <string name="notification_complete">Parí</string>
+    <string name="notification_snooze">Sùn 15 iṣẹ́jú</string>
+    <string name="widget_todo_title">Àwọn iṣẹ́</string>
+    <string name="widget_todo_count">%1$d nínú %2$d tán</string>
+    <string name="widget_todo_empty">Kò sí iṣẹ́ síse</string>
+    <string name="widget_todo_hint">Ṣí app náà kí o fi iṣẹ́ kàn</string>
+    <string name="widget_todo_toggle">Tí iṣẹ́ kan</string>
+    <string name="widget_todo_description">Tí àkójọ rẹ ní ìgbàkíyèsó ní abá ilé</string>
+</resources>
