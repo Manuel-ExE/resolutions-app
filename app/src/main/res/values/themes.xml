@@ -2,7 +2,7 @@
 <resources>
     <style name="Theme.Resolutions" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@color/splash_background</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:navigationBarColor">#CDE6F6</item>
         <item name="android:windowBackground">@color/splash_background</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>

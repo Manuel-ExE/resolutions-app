@@ -2,8 +2,8 @@
 <resources>
     <style name="Theme.Resolutions" parent="android:Theme.Material.NoActionBar">
         <item name="android:statusBarColor">@color/splash_background_night</item>
-        <item name="android:navigationBarColor">#101219</item>
-        <item name="android:windowBackground">#101219</item>
+        <item name="android:navigationBarColor">#0F1213</item>
+        <item name="android:windowBackground">#0F1213</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

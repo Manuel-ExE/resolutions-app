@@ -39,6 +39,12 @@ import com.joel.resolutions.data.AppLanguage
 import com.joel.resolutions.data.AppTimeZone
 import com.joel.resolutions.data.Localization
 import com.joel.resolutions.data.UserProfile
+import com.joel.resolutions.ui.theme.GlassCard
+import com.joel.resolutions.ui.theme.IWillColors
+import com.joel.resolutions.ui.theme.IWillMetrics
+import com.joel.resolutions.ui.theme.LocalIsDarkTheme
+import com.joel.resolutions.ui.theme.iWillHeroBackdrop
+import androidx.compose.foundation.BorderStroke
 import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.util.Locale
@@ -145,10 +151,10 @@ fun OnboardingScreen(onFinished: (UserProfile) -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Canvas)
+            .iWillHeroBackdrop()
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(24.dp)
+            .padding(horizontal = IWillMetrics.ScreenGutter, vertical = 20.dp)
     ) {
         Text(tr("welcome_title"), color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
         AnimatedContent(
@@ -211,10 +217,15 @@ fun OnboardingScreen(onFinished: (UserProfile) -> Unit) {
                         }
                     }
                     StepEnter(1) {
-                        Surface(color = Blue.copy(alpha = 0.12f), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(18.dp)) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(IWillMetrics.CardRadius),
+                            border = BorderStroke(1.dp, if (LocalIsDarkTheme.current) IWillColors.DarkGlassBorder else IWillColors.GlassBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(20.dp)) {
                                 Text(tr("onboard_intro_title"), color = Blue, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
-                                Text(tr("onboard_intro_body"), color = Ink, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 6.dp))
+                                Text(tr("onboard_intro_body"), color = Ink, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
                                 Text(tr("onboard_intro_privacy"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                             }
                         }
@@ -224,8 +235,8 @@ fun OnboardingScreen(onFinished: (UserProfile) -> Unit) {
                     }
                     listOf(tr("step_1"), tr("step_2"), tr("step_3")).forEachIndexed { stepIndex, stepText ->
                         StepEnter(3 + stepIndex) {
-                            Surface(color = CardSurface, shape = RoundedCornerShape(14.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
-                                Text(stepText, color = Ink, fontSize = 13.sp, modifier = Modifier.padding(13.dp))
+                            GlassCard(shape = RoundedCornerShape(IWillMetrics.RadiusMd), modifier = Modifier.fillMaxWidth()) {
+                                Text(stepText, color = Ink, fontSize = 14.sp, modifier = Modifier.padding(14.dp))
                             }
                         }
                     }
@@ -281,7 +292,7 @@ fun OnboardingScreen(onFinished: (UserProfile) -> Unit) {
                     if (country.isNotBlank()) {
                         Text(tr("selected").format(country), color = Blue, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                     } else Spacer(Modifier.height(8.dp))
-                    Surface(shape = RoundedCornerShape(16.dp), color = CardSurface, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius), modifier = Modifier.fillMaxWidth().weight(1f)) {
                         if (filteredCountries.isEmpty()) {
                             Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
                                 Text(tr("no_country_match").format(countryQuery), color = Muted, fontSize = 13.sp)
@@ -349,7 +360,7 @@ fun OnboardingScreen(onFinished: (UserProfile) -> Unit) {
                             placeholder = { Text(tr("timezone_example")) }
                         )
                         Text(tr("selected_timezone").format(fixedZoneId), color = Blue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 6.dp))
-                        Surface(shape = RoundedCornerShape(16.dp), color = CardSurface, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius), modifier = Modifier.fillMaxWidth().weight(1f)) {
                             LazyColumn(Modifier.fillMaxSize()) {
                                 items(filteredZones, key = { it }) { id ->
                                     val selected = fixedZoneId == id
@@ -425,7 +436,11 @@ fun OnboardingScreen(onFinished: (UserProfile) -> Unit) {
                 }) { Text(tr("skip")) }
             }
             if (step > 0) {
-                OutlinedButton(onClick = { step-- }, modifier = Modifier.weight(1f)) { Text(tr("back")) }
+                OutlinedButton(
+                    onClick = { step-- },
+                    modifier = Modifier.weight(1f).height(IWillMetrics.ButtonSecondaryHeight),
+                    shape = RoundedCornerShape(IWillMetrics.RadiusPill)
+                ) { Text(tr("back")) }
             }
             Button(
                 enabled = canContinue,
@@ -447,7 +462,8 @@ fun OnboardingScreen(onFinished: (UserProfile) -> Unit) {
                         )
                     }
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).height(IWillMetrics.ButtonPrimaryHeight),
+                shape = RoundedCornerShape(IWillMetrics.RadiusPill),
                 colors = ButtonDefaults.buttonColors(containerColor = Blue)
             ) {
                 Text(if (step < totalSteps - 1) tr("continue") else tr("get_started"))

@@ -98,6 +98,14 @@ import com.joel.resolutions.data.ReviewNoteKind
 import com.joel.resolutions.data.ProgressEngine
 import com.joel.resolutions.data.ReminderScheduler
 import com.joel.resolutions.data.StreakReminderScheduler
+import com.joel.resolutions.ui.theme.GlassCard
+import com.joel.resolutions.ui.theme.IWillColors
+import com.joel.resolutions.ui.theme.IWillHabits
+import com.joel.resolutions.ui.theme.IWillMetrics
+import com.joel.resolutions.ui.theme.LocalIsDarkTheme
+import com.joel.resolutions.ui.theme.habitSwatchFor
+import com.joel.resolutions.ui.theme.iWillHeroBackdrop
+import androidx.compose.foundation.BorderStroke
 import com.joel.resolutions.data.ResolutionBackup
 import com.joel.resolutions.data.DeviceCalendarRepository
 import com.joel.resolutions.data.UserPreferences
@@ -134,15 +142,20 @@ private val Ink: Color @Composable get() = MaterialTheme.colorScheme.onSurface
 private val Muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 private val CardSurface: Color @Composable get() = MaterialTheme.colorScheme.surface
 private val Blue: Color @Composable get() = MaterialTheme.colorScheme.primary
-private val Purple: Color @Composable get() = MaterialTheme.colorScheme.secondary
-private val Orange: Color @Composable get() = MaterialTheme.colorScheme.tertiary
-private val BlueTint: Color @Composable get() = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+private val BlueTint: Color @Composable get() = MaterialTheme.colorScheme.primaryContainer
 private val TrackColor: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 
+// iWill habit accents (from IWillHabits.Swatches)
+private val MintAccent = IWillHabits.Swatches.first { it.name == "mint" }.accent
+private val SkyAccent = IWillHabits.Swatches.first { it.name == "sky" }.accent
+private val PeriwinkleAccent = IWillHabits.Swatches.first { it.name == "periwinkle" }.accent
+private val CoralAccent = IWillHabits.Swatches.first { it.name == "coral" }.accent
+private val LemonAccent = IWillHabits.Swatches.first { it.name == "lemon" }.accent
+
 private fun priorityColor(priority: Int): Color = when (priority) {
-    3 -> Color(0xFFE15B5B)
-    1 -> Color(0xFF41A66A)
-    else -> Color(0xFFE0A52D)
+    3 -> CoralAccent
+    1 -> MintAccent
+    else -> LemonAccent
 }
 
 @Composable
@@ -240,8 +253,9 @@ fun ResolutionsApp(dao: ResolutionDao, lifeDao: LifeReviewDao, todoDao: TodoDao,
     val doneToday = checkIns.filter { it.day == today && it.completed }.map { it.resolutionId }.toSet()
     val dailyProgress = ProgressEngine.dailyProgress(goals, checkIns, localToday, appZone)
     CompositionLocalProvider(LocalAppLanguage provides language) {
+        Box(Modifier.fillMaxSize().iWillHeroBackdrop()) {
         Scaffold(
-            containerColor = Canvas,
+            containerColor = Color.Transparent,
             bottomBar = {
             DynamicBottomMenu(
                 selectedTab = tab,
@@ -445,6 +459,7 @@ fun ResolutionsApp(dao: ResolutionDao, lifeDao: LifeReviewDao, todoDao: TodoDao,
             }
         }
     }
+        }
     }
 }
 
@@ -554,7 +569,7 @@ private fun DynamicBottomMenu(
         label = "menu-arrow-rotation"
     )
     val pillCorner by animateFloatAsState(
-        targetValue = if (expanded) 24f else 30f,
+        targetValue = if (expanded) 28f else IWillMetrics.TabRadius.value,
         animationSpec = spring(stiffness = 520f),
         label = "menu-corner-radius"
     )
@@ -569,17 +584,16 @@ private fun DynamicBottomMenu(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = IWillMetrics.ScreenGutter, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
+        GlassCard(
             modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(spring(stiffness = 520f)),
-            color = CardSurface,
-            contentColor = Ink,
+                .fillMaxWidth()
+                .animateContentSize(spring(stiffness = 520f)),
             shape = RoundedCornerShape(pillCorner.dp),
-            shadowElevation = 10.dp
+            strong = true,
+            shadowElevation = 12.dp
         ) {
             AnimatedContent(
                 targetState = expanded,
@@ -702,7 +716,7 @@ private fun ThemeToggle(isDark: Boolean, onToggle: () -> Unit) {
             Icon(
                 if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
                 contentDescription = t("dark_mode"),
-                tint = if (isDark) Color.White else Orange,
+                tint = if (isDark) Color.White else CoralAccent,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -770,7 +784,11 @@ private fun HomeScreen(
     val dueSoon = ProgressEngine.dueSoon(goals, 7, today, zone)
     var weekOffset by remember { mutableIntStateOf(0) }
     var quoteSalt by remember { mutableLongStateOf(0L) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = IWillMetrics.ScreenGutter, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).background(Blue.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) { Text(userName.trim().firstOrNull()?.uppercase() ?: "R", color = Blue, fontWeight = FontWeight.Bold, fontSize = 21.sp) }
@@ -807,8 +825,8 @@ private fun HomeScreen(
         }
         if (dueSoon.isNotEmpty()) {
             item {
-                Surface(color = CardSurface, shape = RoundedCornerShape(18.dp), shadowElevation = 3.dp) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp)) {
                         Text(t("due_this_week"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         dueSoon.take(4).forEach { goal ->
                             Text(
@@ -823,8 +841,12 @@ private fun HomeScreen(
             }
         }
         item {
-            Surface(color = BlueTint, shape = RoundedCornerShape(18.dp)) {
-                Row(Modifier.fillMaxWidth().padding(start = 15.dp, top = 6.dp, bottom = 6.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                color = BlueTint.copy(alpha = 0.85f),
+                shape = RoundedCornerShape(IWillMetrics.CardRadius),
+                border = BorderStroke(1.dp, if (LocalIsDarkTheme.current) IWillColors.DarkGlassBorder else IWillColors.GlassBorder)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, top = 8.dp, bottom = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("“", color = Blue, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.width(6.dp))
                     Text(QuoteLibrary.forDate(today, quoteSalt, LocalAppLanguage.current), color = Ink, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -835,16 +857,24 @@ private fun HomeScreen(
             }
         }
         item {
-            Surface(shape = RoundedCornerShape(22.dp), color = CardSurface, shadowElevation = 5.dp) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Search, t("search_resolutions"), tint = Muted)
-                    Spacer(Modifier.width(9.dp))
-                    OutlinedTextField(
+            GlassCard(shape = RoundedCornerShape(IWillMetrics.RadiusPill)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Search, t("search_resolutions"), tint = Muted)
+                    Spacer(Modifier.width(6.dp))
+                    TextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text(t("search_resolutions"), fontSize = 13.sp) },
-                        singleLine = true
+                        placeholder = { Text(t("search_resolutions"), fontSize = 14.sp, color = Muted) },
+                        singleLine = true,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent
+                        )
                     )
                 }
             }
@@ -864,8 +894,8 @@ private fun HomeScreen(
         }
         item {
             EnterAnimated(2) {
-            Surface(shape = RoundedCornerShape(28.dp), color = CardSurface, shadowElevation = 7.dp) {
-                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+            GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(t("your_progress"), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
@@ -975,7 +1005,7 @@ private fun GoalsScreen(
                 }
         )
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = IWillMetrics.ScreenGutter, vertical = 16.dp)) {
         Text(t("all_goals"), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
         Text(t("filter_help"), color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
@@ -1088,7 +1118,7 @@ private fun CalendarScreen(
         }
         Text(formatLocalDate(LocalDate.now(zone), "EEEE, d MMMM yyyy"), color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
-        Surface(shape = RoundedCornerShape(25.dp), color = CardSurface, shadowElevation = 5.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(14.dp)) {
                 WeekStrip(zone, goals, checks, weekOffset) { weekOffset = it }
                 Text(t("calendar_marker_help"), color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, start = 4.dp))
@@ -1096,7 +1126,7 @@ private fun CalendarScreen(
         }
         Spacer(Modifier.height(14.dp))
         if (!hasRead) {
-            Surface(color = CardSurface, shape = RoundedCornerShape(18.dp)) {
+            GlassCard(shape = RoundedCornerShape(IWillMetrics.RadiusMd)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp)) {
                     Text(t("connect_phone_calendar"), color = Ink, fontWeight = FontWeight.Bold)
                     Text(t("calendar_access_help"), color = Muted, fontSize = 11.sp)
@@ -1128,9 +1158,9 @@ private fun CalendarScreen(
             ) { index ->
                 val event = events[index]
                 val linked = goals.any { it.deviceCalendarEventId == event.id }
-                Surface(color = CardSurface, shape = RoundedCornerShape(16.dp), shadowElevation = 2.dp) {
+                GlassCard(shape = RoundedCornerShape(IWillMetrics.RadiusMd)) {
                     Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(4.dp).height(42.dp).background(if (linked) Blue else Purple, RoundedCornerShape(4.dp)))
+                        Box(Modifier.width(4.dp).height(42.dp).background(if (linked) Blue else PeriwinkleAccent, RoundedCornerShape(4.dp)))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(event.title.ifBlank { t("no_title") }, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -1146,7 +1176,7 @@ private fun CalendarScreen(
             }
             items(goals, key = { "goal-${it.id}" }) { goal ->
                 val last = checks.filter { it.resolutionId == goal.id && it.completed }.maxByOrNull { it.day }
-                Surface(color = CardSurface, shape = RoundedCornerShape(18.dp), shadowElevation = 3.dp) {
+                GlassCard(shape = RoundedCornerShape(IWillMetrics.RadiusMd)) {
                     Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.width(4.dp).height(48.dp).background(Blue, RoundedCornerShape(4.dp)))
                         Spacer(Modifier.width(10.dp))
@@ -1230,7 +1260,7 @@ private fun BalanceScreen(lifeDao: LifeReviewDao, zone: ZoneId) {
         // ── Rate your life ────────────────────────────────────────────────
         item {
             EnterAnimated(1) {
-                Surface(color = CardSurface, shape = RoundedCornerShape(24.dp), shadowElevation = 5.dp) {
+                GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Text(t("rate_life_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         Text(t("rate_life_help"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
@@ -1302,7 +1332,7 @@ private fun BalanceScreen(lifeDao: LifeReviewDao, zone: ZoneId) {
         // ── Yearly recap ──────────────────────────────────────────────────
         item {
             EnterAnimated(2) {
-                Surface(color = CardSurface, shape = RoundedCornerShape(24.dp), shadowElevation = 5.dp) {
+                GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Text(t("recap_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         Text(t("recap_help"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
@@ -1411,7 +1441,7 @@ private fun BalanceScreen(lifeDao: LifeReviewDao, zone: ZoneId) {
         // ── Rules for a better life ───────────────────────────────────────
         item {
             EnterAnimated(5) {
-                Surface(color = CardSurface, shape = RoundedCornerShape(24.dp), shadowElevation = 5.dp) {
+                GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Text(t("rules_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         Spacer(Modifier.height(10.dp))
@@ -1496,7 +1526,7 @@ private fun ReviewListCard(
     onToggle: (ReviewNote) -> Unit,
     onDelete: (ReviewNote) -> Unit
 ) {
-    Surface(color = CardSurface, shape = RoundedCornerShape(24.dp), shadowElevation = 5.dp) {
+    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text(help, color = Muted, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 2.dp))
@@ -1559,7 +1589,7 @@ private fun TodoCard(
     onClearDone: () -> Unit
 ) {
     val doneCount = todos.count { it.done }
-    Surface(color = CardSurface, shape = RoundedCornerShape(24.dp), shadowElevation = 5.dp) {
+    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t("todo_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
@@ -1686,26 +1716,26 @@ private fun StatsScreen(
         Text(t("every_checkin"), color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard(t("active_goals"), ProgressEngine.dailyProgress(goals, checks, today, zone).total.toString(), Blue, Modifier.weight(1f))
-            StatCard(t("check_ins"), checks.count { it.completed }.toString(), Purple, Modifier.weight(1f))
+            StatCard(t("active_goals"), ProgressEngine.dailyProgress(goals, checks, today, zone).total.toString(), MintAccent, Modifier.weight(1f))
+            StatCard(t("check_ins"), checks.count { it.completed }.toString(), PeriwinkleAccent, Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard(t("streak_hero_title"), streaks.bestCurrentStreak.toString(), Orange, Modifier.weight(1f))
-            StatCard(t("active_goals"), streaks.goalsWithStreak.toString(), Purple, Modifier.weight(1f))
+            StatCard(t("streak_hero_title"), streaks.bestCurrentStreak.toString(), CoralAccent, Modifier.weight(1f))
+            StatCard(t("active_goals"), streaks.goalsWithStreak.toString(), SkyAccent, Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard(t("best_streak"), streaks.bestEverStreak.toString(), Orange, Modifier.weight(1f))
-            StatCard(t("completed"), completedCount.toString(), MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
+            StatCard(t("best_streak"), streaks.bestEverStreak.toString(), CoralAccent, Modifier.weight(1f))
+            StatCard(t("completed"), completedCount.toString(), LemonAccent, Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard(t("goals_created"), goals.size.toString(), Blue, Modifier.weight(1f))
+            StatCard(t("goals_created"), goals.size.toString(), SkyAccent, Modifier.weight(1f))
             StatCard(t("goals_archived"), archivedCount.toString(), Muted, Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("overall_progress"), color = Muted, fontSize = 11.sp)
                 Text("$overallPercent%", color = Blue, fontWeight = FontWeight.ExtraBold, fontSize = 29.sp)
@@ -1716,7 +1746,7 @@ private fun StatsScreen(
             Text(t("archived_streak_summary").format(archivedCount, streaks.goalsWithStreak), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("reflection_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(t("reflection_privacy"), color = Muted, fontSize = 11.sp)
@@ -1726,7 +1756,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("monthly_activity"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(t("activity_30_days"), color = Muted, fontSize = 11.sp)
@@ -1749,7 +1779,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(24.dp), shadowElevation = 5.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
                 Text(t("weekly_activity"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(Modifier.height(18.dp))
@@ -1773,7 +1803,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("weekly_review"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(Modifier.height(8.dp))
@@ -1789,7 +1819,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("achievements"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(t("achievements_help"), color = Muted, fontSize = 11.sp)
@@ -1808,7 +1838,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("language"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(t("language_help"), color = Muted, fontSize = 11.sp)
@@ -1829,7 +1859,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(t("appearance"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -1839,7 +1869,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -1888,7 +1918,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("transition_mode"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(t("transition_mode_help"), color = Muted, fontSize = 11.sp)
@@ -1910,7 +1940,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 if (Build.VERSION.SDK_INT >= 31) {
                     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -1944,14 +1974,14 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("offline_privacy"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(t("offline_privacy_help"), color = Muted, fontSize = 11.sp)
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("about_app"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(t("version_info"), color = Blue, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
@@ -1959,7 +1989,7 @@ private fun StatsScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
+        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(17.dp)) {
                 Text(t("backup_restore"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(t("backup_help"), color = Muted, fontSize = 11.sp)
@@ -2023,16 +2053,18 @@ private fun StreakHeroCard(
         animationSpec = tween(650, easing = FastOutSlowInEasing),
         label = "daily-completed-count"
     )
+    val isDark = LocalIsDarkTheme.current
+    val heroColors = if (isDark) {
+        listOf(Color(0xFF0E3B30), Color(0xFF144B4F), Color(0xFF1C3A50))
+    } else {
+        listOf(Color(0xFF0E6B55), Color(0xFF1B8675), Color(0xFF2E6E9E))
+    }
     Box(
         Modifier
             .fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(28.dp))
-            .clip(RoundedCornerShape(28.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFF2E7BE4), Color(0xFF4C8CF0), Color(0xFF6B7CF0))
-                )
-            )
+            .shadow(if (isDark) 10.dp else 8.dp, RoundedCornerShape(IWillMetrics.CardRadius))
+            .clip(RoundedCornerShape(IWillMetrics.CardRadius))
+            .background(Brush.linearGradient(heroColors))
     ) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2231,7 +2263,7 @@ private fun WeekStrip(zone: ZoneId, goals: List<Resolution>, checks: List<CheckI
                 ) {
                     Text(
                         date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase(Locale.getDefault()).take(3),
-                        color = if (selected) MaterialTheme.colorScheme.primary else Muted,
+                        color = if (selected) Color.White.copy(alpha = 0.85f) else Muted,
                         fontSize = 9.sp,
                         maxLines = 1
                     )
@@ -2244,8 +2276,8 @@ private fun WeekStrip(zone: ZoneId, goals: List<Resolution>, checks: List<CheckI
                         maxLines = 1
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        if (hasCheckIn) Box(Modifier.size(5.dp).background(if (selected) Color.White else Color(0xFF41A66A), CircleShape))
-                        if (hasDeadline) Box(Modifier.size(5.dp).background(if (selected) Color.White else Color(0xFFE15B5B), CircleShape))
+                        if (hasCheckIn) Box(Modifier.size(5.dp).background(if (selected) Color.White else MintAccent, CircleShape))
+                        if (hasDeadline) Box(Modifier.size(5.dp).background(if (selected) Color.White else CoralAccent, CircleShape))
                     }
                 }
             }
@@ -2255,21 +2287,38 @@ private fun WeekStrip(zone: ZoneId, goals: List<Resolution>, checks: List<CheckI
 
 @Composable
 private fun MiniCard(goal: Resolution, index: Int, modifier: Modifier, today: LocalDate, zone: ZoneId) {
-    Surface(modifier, color = CardSurface, shape = RoundedCornerShape(20.dp), shadowElevation = 4.dp) {
-        Column(Modifier.padding(13.dp)) {
-            Box(Modifier.width(4.dp).height(23.dp).background(priorityColor(goal.priority), RoundedCornerShape(3.dp)))
-            Spacer(Modifier.height(8.dp))
-            Text(goal.title, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(7.dp))
-            Text("${localizedCategory(goal.category)} · ${t("days_left").format(daysLeft(goal.targetDate, today, zone))}", color = Muted, fontSize = 9.sp)
+    val swatch = habitSwatchFor(goal.id)
+    val isDark = LocalIsDarkTheme.current
+    GlassCard(modifier, shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+        Column(Modifier.padding(16.dp)) {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .background(if (isDark) swatch.accent.copy(alpha = 0.28f) else swatch.accentSoft, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.size(10.dp).background(swatch.accent, CircleShape))
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(goal.title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(6.dp))
+            Text("${localizedCategory(goal.category)} · ${t("days_left").format(daysLeft(goal.targetDate, today, zone))}", color = Muted, fontSize = 10.sp)
         }
     }
 }
 
 @Composable
 private fun CheckCard(goal: Resolution, checked: Boolean, onCheck: () -> Unit) {
-    val buttonContainer by animateColorAsState(if (checked) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f) else BlueTint, label = "check-in-background")
-    val buttonContent by animateColorAsState(if (checked) MaterialTheme.colorScheme.tertiary else Blue, label = "check-in-content")
+    val swatch = habitSwatchFor(goal.id)
+    val isDark = LocalIsDarkTheme.current
+    val buttonContainer by animateColorAsState(
+        if (checked) BlueTint else if (isDark) swatch.accent.copy(alpha = 0.22f) else swatch.accentSoft,
+        label = "check-in-background"
+    )
+    val buttonContent by animateColorAsState(
+        if (checked) Blue else if (isDark) swatch.accent else IWillColors.Ink,
+        label = "check-in-content"
+    )
     val pop = remember { Animatable(1f) }
     LaunchedEffect(checked) {
         if (checked) {
@@ -2277,17 +2326,24 @@ private fun CheckCard(goal: Resolution, checked: Boolean, onCheck: () -> Unit) {
             pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
         }
     }
-    Surface(color = CardSurface, shape = RoundedCornerShape(18.dp), shadowElevation = 3.dp) {
-        Row(Modifier.fillMaxWidth().bouncyClick { onCheck() }.animateContentSize(spring()).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(4.dp).height(42.dp).background(priorityColor(goal.priority), RoundedCornerShape(4.dp)))
+    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+        Row(Modifier.fillMaxWidth().bouncyClick { onCheck() }.animateContentSize(spring()).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(IWillMetrics.IconDisc)
+                    .background(if (isDark) swatch.accent.copy(alpha = 0.26f) else swatch.accentSoft, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.size(12.dp).background(swatch.accent, CircleShape))
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(goal.title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(goal.title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(localizedCategory(goal.category), color = Muted, fontSize = 11.sp)
             }
             FilledIconButton(
                 onClick = onCheck,
-                modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+                modifier = Modifier.size(IWillMetrics.Touch).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = buttonContainer, contentColor = buttonContent)
             ) {
                 Icon(if (checked) Icons.Default.Check else Icons.Default.Add, if (checked) t("completed") else t("check_in"))
@@ -2308,6 +2364,8 @@ private fun GoalCard(
     onDelete: (Resolution) -> Unit,
     onUpdate: (Resolution) -> Unit
 ) {
+    val swatch = habitSwatchFor(goal.id)
+    val isDark = LocalIsDarkTheme.current
     val animatedProgress by animateFloatAsState(progress.completionPercent / 100f, label = "goal-progress")
     val priorityLabel = when (goal.priority) {
         3 -> t("high_priority")
@@ -2320,11 +2378,18 @@ private fun GoalCard(
         goal.pinned -> t("pinned_priority").format(priorityLabel)
         else -> priorityLabel
     }
-    Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(5.dp).height(24.dp).background(priorityColor(goal.priority), RoundedCornerShape(4.dp)))
-                Spacer(Modifier.width(9.dp))
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .background(if (isDark) swatch.accent.copy(alpha = 0.28f) else swatch.accentSoft, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(Modifier.size(10.dp).background(swatch.accent, CircleShape))
+                }
+                Spacer(Modifier.width(10.dp))
                 Text(goal.title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 if (goal.pinned) Text("📌", fontSize = 14.sp)
             }
@@ -2340,14 +2405,19 @@ private fun GoalCard(
                 color = Blue,
                 fontSize = 10.sp
             )
-            Text(statusLabel, color = if (goal.completedAt != null) MaterialTheme.colorScheme.tertiary else Purple, fontSize = 11.sp)
+            Text(statusLabel, color = if (goal.completedAt != null) MaterialTheme.colorScheme.tertiary else PeriwinkleAccent, fontSize = 11.sp)
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t("progress_days").format(progress.completionPercent, progress.completedDays, progress.expectedDays), color = Blue, fontSize = 11.sp, modifier = Modifier.weight(1f))
                 Text(t("days_left").format(daysLeft(goal.targetDate, today, zone)), color = Muted, fontSize = 10.sp)
             }
             Text(t("streak_summary").format(progress.currentStreak, progress.bestStreak), color = Muted, fontSize = 11.sp)
-            LinearProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(7.dp).padding(top = 8.dp), color = Blue, trackColor = TrackColor)
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp).clip(RoundedCornerShape(IWillMetrics.RadiusPill)),
+                color = swatch.accent,
+                trackColor = if (isDark) swatch.accent.copy(alpha = 0.2f) else swatch.accentSoft
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onEdit(goal) }) { Icon(Icons.Default.Edit, t("edit_resolution"), tint = Blue) }
                 IconButton(onClick = { onDelete(goal) }) { Icon(Icons.Default.Delete, t("delete"), tint = Muted) }
@@ -2364,7 +2434,7 @@ private fun GoalCard(
             if (canCheckIn) {
                 Text(
                     t("tap_check_in").format(progress.currentStreak),
-                    color = Purple,
+                    color = PeriwinkleAccent,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 4.dp).clickable { onCheck(goal.id) }
                 )
@@ -2379,8 +2449,8 @@ private fun GoalCard(
 
 @Composable
 private fun StatCard(label: String, value: String, tint: Color, modifier: Modifier) {
-    Surface(modifier, color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
-        Column(Modifier.padding(17.dp)) {
+    GlassCard(modifier, shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+        Column(Modifier.padding(18.dp)) {
             Text(label, color = Muted, fontSize = 11.sp)
             Text(value, color = tint, fontWeight = FontWeight.ExtraBold, fontSize = 29.sp)
         }
@@ -2389,8 +2459,8 @@ private fun StatCard(label: String, value: String, tint: Color, modifier: Modifi
 
 @Composable
 private fun EmptyCard() {
-    Surface(color = CardSurface, shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp) {
-        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Default.Star, t("my_resolutions"), tint = Blue, modifier = Modifier.size(32.dp))
             Text(t("start_one"), color = Ink, fontWeight = FontWeight.Bold)
             Text(t("tap_plus"), color = Muted, fontSize = 12.sp)
