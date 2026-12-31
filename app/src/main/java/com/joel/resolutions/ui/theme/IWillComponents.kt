@@ -387,7 +387,7 @@ fun IWillStackedFoldersIllustration(modifier: Modifier = Modifier) {
     val lineColor = if (isDark) Color(0x55FFFFFF) else Color(0x2817191B)
     val iconColor = if (isDark) Color(0xFFE8ECEF) else IWillColors.Ink
 
-    Box(modifier.size(width = 270.dp, height = 160.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(width = 240.dp, height = 132.dp), contentAlignment = Alignment.Center) {
         // Back-left sky folder
         FolderMiniCard(
             fill = blueFill,

@@ -8,10 +8,17 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.core.os.LocaleListCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import com.joel.resolutions.data.AppLanguage
 import com.joel.resolutions.data.LocalAppLanguage
 import com.joel.resolutions.data.ResolutionsDatabase
@@ -40,11 +47,28 @@ class MainActivity : ComponentActivity() {
         val lifeDao = database.lifeReviewDao()
         val todoDao = database.todoDao()
         setContent {
+            var isDarkTheme by remember { mutableStateOf(profile.darkTheme) }
             val language = AppLanguage.fromCode(UserPreferences.load(this).languageCode)
+            val view = LocalView.current
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !isDarkTheme
+                controller.isAppearanceLightNavigationBars = !isDarkTheme
+                @Suppress("DEPRECATION")
+                window.statusBarColor = (if (isDarkTheme) Color(0xFF0C2220) else Color(0xFF9DECD9)).toArgb()
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = (if (isDarkTheme) Color(0xFF131D2A) else Color(0xFFCDE6F6)).toArgb()
+            }
             CompositionLocalProvider(LocalAppLanguage provides language) {
-                ResolutionsTheme(darkTheme = profile.darkTheme, content = {
+                ResolutionsTheme(darkTheme = isDarkTheme, content = {
                     Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
-                        ResolutionsApp(dao, lifeDao, todoDao, actionEvent.value)
+                        ResolutionsApp(
+                            dao = dao,
+                            lifeDao = lifeDao,
+                            todoDao = todoDao,
+                            actionEvent = actionEvent.value,
+                            onThemeChanged = { enabled -> isDarkTheme = enabled }
+                        )
                     }
                 })
             }

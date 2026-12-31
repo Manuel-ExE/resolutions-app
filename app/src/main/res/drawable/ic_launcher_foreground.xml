@@ -4,17 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Soft circle background accent -->
+    <!-- Crisp iWill ink circle accent -->
     <path
-        android:fillColor="#347DE5"
+        android:fillColor="#17191B"
         android:pathData="M54,30c-13.255,0 -24,10.745 -24,24s10.745,24 24,24 24,-10.745 24,-24 -10.745,-24 -24,-24z"/>
-    <!-- Check mark -->
+    <!-- Mint check mark -->
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#A0EEDD"
         android:pathData="M48.5,58.5l-6.5,-6.5l-3,3l9.5,9.5l17.5,-17.5l-3,-3z"/>
-    <!-- Small star / goal accent -->
+    <!-- Small sunny star accent -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.85"
+        android:fillColor="#FFEE58"
         android:pathData="M70,40l1.5,3.5l3.5,0.5l-2.5,2.5l0.6,3.5L70,48l-3.1,1.5l0.6,-3.5l-2.5,-2.5l3.5,-0.5z"/>
 </vector>

@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_surface">#FF191C26</color>
-    <color name="widget_text">#FFE7EAF3</color>
-    <color name="widget_muted">#FFB4B9C9</color>
-    <color name="widget_track">#FF2A2E3C</color>
-    <color name="widget_row">#FF232733</color>
-    <color name="widget_outline">#FF4A4F60</color>
-    <color name="widget_blue">#FF8FBAFF</color>
-    <color name="widget_blue_soft">#FF1D4F91</color>
+    <color name="widget_surface">#FF151E22</color>
+    <color name="widget_grad_start">#FF0C2220</color>
+    <color name="widget_grad_center">#FF101922</color>
+    <color name="widget_grad_end">#FF131D2A</color>
+    <color name="widget_text">#FFE8ECEF</color>
+    <color name="widget_muted">#FF9BA3A8</color>
+    <color name="widget_track">#FF243238</color>
+    <color name="widget_row">#FF1C282D</color>
+    <color name="widget_outline">#FF2B3E40</color>
+    <color name="widget_blue">#FFA0EEDD</color>
+    <color name="widget_button_text">#FF17191B</color>
+    <color name="widget_accent">#FFA0EEDD</color>
+    <color name="widget_blue_soft">#FF15443A</color>
 </resources>

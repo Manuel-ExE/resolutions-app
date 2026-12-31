@@ -190,7 +190,13 @@ private fun priorityColor(priority: Int): Color = when (priority) {
 }
 
 @Composable
-fun ResolutionsApp(dao: ResolutionDao, lifeDao: LifeReviewDao, todoDao: TodoDao, actionEvent: Pair<Int, String?> = 0 to null) {
+fun ResolutionsApp(
+    dao: ResolutionDao,
+    lifeDao: LifeReviewDao,
+    todoDao: TodoDao,
+    actionEvent: Pair<Int, String?> = 0 to null,
+    onThemeChanged: (Boolean) -> Unit = {}
+) {
     val launchAction = actionEvent.second
     val context = LocalContext.current
     var profile by remember { mutableStateOf(UserPreferences.load(context)) }
@@ -211,7 +217,7 @@ fun ResolutionsApp(dao: ResolutionDao, lifeDao: LifeReviewDao, todoDao: TodoDao,
         mutableIntStateOf(
             when (launchAction) {
                 MainActivity.ACTION_OPEN_GOALS -> 1
-                MainActivity.ACTION_OPEN_INSIGHTS -> 3
+                MainActivity.ACTION_OPEN_INSIGHTS -> 4
                 else -> 0
             }
         )
@@ -343,6 +349,7 @@ fun ResolutionsApp(dao: ResolutionDao, lifeDao: LifeReviewDao, todoDao: TodoDao,
                         val updated = profile.copy(darkTheme = enabled)
                         UserPreferences.save(context, updated)
                         profile = updated
+                        onThemeChanged(enabled)
                         AppCompatDelegate.setDefaultNightMode(if (enabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
                     },
                     onCheck = { id -> scope.launch { dao.saveCheckIn(CheckIn(id, today, id !in doneToday)); ResolutionProgressWidget.refresh(context) } },
@@ -363,6 +370,7 @@ fun ResolutionsApp(dao: ResolutionDao, lifeDao: LifeReviewDao, todoDao: TodoDao,
                             } else {
                                 ReminderScheduler.schedule(context, updated)
                             }
+                            ResolutionProgressWidget.refresh(context)
                         }
                     }
                 )
@@ -414,6 +422,7 @@ fun ResolutionsApp(dao: ResolutionDao, lifeDao: LifeReviewDao, todoDao: TodoDao,
                         val updated = profile.copy(darkTheme = enabled)
                         UserPreferences.save(context, updated)
                         profile = updated
+                        onThemeChanged(enabled)
                         AppCompatDelegate.setDefaultNightMode(if (enabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
                     },
                     onTransitionModeChange = { lowEnd ->
@@ -832,10 +841,10 @@ private fun HomeScreen(
         contentPadding = PaddingValues(
             start = IWillMetrics.ScreenGutter,
             end = IWillMetrics.ScreenGutter,
-            top = 18.dp,
-            bottom = 28.dp
+            top = 12.dp,
+            bottom = 44.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Column(Modifier.fillMaxWidth()) {
@@ -864,7 +873,7 @@ private fun HomeScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(14.dp))
                 Text(
                     text = formatLocalDate(today, "EEEE, MMMM d").uppercase(Locale.getDefault()),
                     color = Muted,
@@ -872,19 +881,19 @@ private fun HomeScreen(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.0.sp
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = timeGreeting,
                     color = Ink,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     letterSpacing = (-0.8).sp
                 )
                 Text(
                     text = if (goals.isEmpty()) "Start with one small thing." else "Welcome back, $welcomeName.",
                     color = if (LocalIsDarkTheme.current) Color(0xFFB4C0C4) else IWillColors.InkSoft,
-                    fontSize = 18.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -895,30 +904,31 @@ private fun HomeScreen(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 12.dp),
+                        .padding(top = 4.dp, bottom = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     IWillStackedFoldersIllustration()
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         t("start_one"),
                         color = Ink,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp
+                        fontSize = 22.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         t("small_steps"),
                         color = Muted,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(14.dp))
                     Button(
                         onClick = onAdd,
-                        modifier = Modifier.height(IWillMetrics.ButtonSecondaryHeight),
+                        modifier = Modifier.height(48.dp),
                         shape = RoundedCornerShape(IWillMetrics.RadiusPill),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = iWillPrimaryInk(),
@@ -1703,29 +1713,52 @@ private fun TodoCard(
     onClearDone: () -> Unit
 ) {
     val doneCount = todos.count { it.done }
+    val isDark = LocalIsDarkTheme.current
     GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t("todo_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                Text(t("todo_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
                 if (todos.isNotEmpty()) {
-                    Text(t("todo_count").format(doneCount, todos.size), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(t("todo_count").format(doneCount, todos.size), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = onInputChange,
-                    placeholder = { Text(t("todo_add_hint"), fontSize = 12.sp) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f).height(52.dp),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = Ink)
-                )
-                Spacer(Modifier.width(8.dp))
-                FilledIconButton(onClick = onAdd) { Icon(Icons.Default.Add, t("add"), modifier = Modifier.size(19.dp)) }
+                Surface(
+                    color = if (isDark) Color(0xFF202C30) else IWillColors.DoneFill,
+                    shape = RoundedCornerShape(IWillMetrics.RadiusPill),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    TextField(
+                        value = input,
+                        onValueChange = onInputChange,
+                        placeholder = { Text(t("todo_add_hint"), fontSize = 14.sp, color = Muted) },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, color = Ink),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                            cursorColor = iWillPrimaryInk()
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                FilledIconButton(
+                    onClick = onAdd,
+                    modifier = Modifier.size(48.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = iWillPrimaryInk(),
+                        contentColor = iWillOnPrimaryInk()
+                    )
+                ) { Icon(Icons.Default.Add, t("add"), modifier = Modifier.size(22.dp)) }
             }
             if (todos.isEmpty()) {
-                Text(t("todo_empty"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+                Text(t("todo_empty"), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
             } else {
                 val animatedProgress by animateFloatAsState(
                     targetValue = if (todos.isEmpty()) 0f else doneCount.toFloat() / todos.size,
@@ -1735,8 +1768,8 @@ private fun TodoCard(
                 Spacer(Modifier.height(12.dp))
                 LinearProgressIndicator(
                     progress = { animatedProgress },
-                    modifier = Modifier.fillMaxWidth().height(6.dp),
-                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(IWillMetrics.RadiusPill)),
+                    color = iWillPrimaryInk(),
                     trackColor = TrackColor
                 )
                 Spacer(Modifier.height(8.dp))
@@ -1745,7 +1778,7 @@ private fun TodoCard(
                 }
                 if (doneCount > 0) {
                     TextButton(onClick = onClearDone, modifier = Modifier.padding(top = 2.dp)) {
-                        Text(t("todo_clear_done"), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        Text(t("todo_clear_done"), color = MaterialTheme.colorScheme.error, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1873,10 +1906,16 @@ private fun StatsScreen(
         }
         Spacer(Modifier.height(12.dp))
         GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Text(t("overall_progress"), color = Muted, fontSize = 11.sp)
-                Text("$overallPercent%", color = Blue, fontWeight = FontWeight.ExtraBold, fontSize = 29.sp)
-                LinearProgressIndicator(progress = { overallPercent / 100f }, modifier = Modifier.fillMaxWidth().height(7.dp), color = Blue, trackColor = TrackColor)
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Text(t("overall_progress"), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text("$overallPercent%", color = Ink, fontWeight = FontWeight.Bold, fontSize = 30.sp)
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { overallPercent / 100f },
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(IWillMetrics.RadiusPill)),
+                    color = iWillPrimaryInk(),
+                    trackColor = TrackColor
+                )
             }
         }
         if (archivedCount > 0) {
@@ -1884,32 +1923,74 @@ private fun StatsScreen(
         }
         Spacer(Modifier.height(14.dp))
         GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Text(t("reflection_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(t("reflection_privacy"), color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = reflection, onValueChange = { reflection = it.take(500) }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4, placeholder = { Text(t("reflection_placeholder")) })
-                TextButton(onClick = { onSaveReflection(reflection) }) { Text(t("save_reflection")) }
+            var reflectionNotice by remember { mutableStateOf("") }
+            val isDark = LocalIsDarkTheme.current
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Text(t("reflection_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(t("reflection_privacy"), color = Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(10.dp))
+                Surface(
+                    color = if (isDark) Color(0xFF202C30) else IWillColors.DoneFill,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    TextField(
+                        value = reflection,
+                        onValueChange = { reflection = it.take(500); reflectionNotice = "" },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        maxLines = 4,
+                        placeholder = { Text(t("reflection_placeholder"), color = Muted) },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                            cursorColor = iWillPrimaryInk()
+                        )
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    IWillChoicePill(
+                        label = t("save_reflection"),
+                        selected = true,
+                        onClick = {
+                            if (goals.isEmpty()) {
+                                reflectionNotice = "Create a resolution first to attach today's note."
+                            } else {
+                                onSaveReflection(reflection)
+                                reflectionNotice = "Saved locally."
+                            }
+                        }
+                    )
+                    if (reflectionNotice.isNotBlank()) {
+                        Text(reflectionNotice, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
         Spacer(Modifier.height(14.dp))
         GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Text(t("monthly_activity"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(t("activity_30_days"), color = Muted, fontSize = 11.sp)
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Text(t("monthly_activity"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(t("activity_30_days"), color = Muted, fontSize = 12.sp)
                 Spacer(Modifier.height(10.dp))
                 val monthDays = (29 downTo 0).map { today.minusDays(it.toLong()) }
                 val maxDaily = monthDays.maxOfOrNull { day -> checks.count { it.day == ProgressEngine.dayKey(day) && it.completed } }?.coerceAtLeast(1) ?: 1
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     monthDays.forEach { day ->
                         val count = checks.count { it.day == ProgressEngine.dayKey(day) && it.completed }
+                        val active = iWillPrimaryInk()
                         val tint = when {
-                            count == 0 -> MaterialTheme.colorScheme.surfaceVariant
-                            count >= maxDaily -> MaterialTheme.colorScheme.primary
-                            count * 2 >= maxDaily -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                            else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                            count == 0 -> TrackColor
+                            count >= maxDaily -> active
+                            count * 2 >= maxDaily -> MintAccent
+                            else -> MintAccent.copy(alpha = 0.45f)
                         }
-                        Box(Modifier.weight(1f).aspectRatio(1f).background(tint, RoundedCornerShape(3.dp)))
+                        Box(Modifier.weight(1f).aspectRatio(1f).background(tint, RoundedCornerShape(4.dp)))
                     }
                 }
                 Text(t("activity_axis"), color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
@@ -1918,7 +1999,7 @@ private fun StatsScreen(
         Spacer(Modifier.height(14.dp))
         GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                Text(t("weekly_activity"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(t("weekly_activity"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Spacer(Modifier.height(18.dp))
                 val days = (6 downTo 0).map { offset -> today.minusDays(offset.toLong()) }
                 val counts = days.map { date ->
@@ -1928,11 +2009,23 @@ private fun StatsScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                     counts.forEachIndexed { index, count ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.width(25.dp).height((32 + 55f * count / max).dp).background(if (index == 6) Blue else Blue.copy(alpha = 0.25f), RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)))
+                            Box(
+                                Modifier
+                                    .width(26.dp)
+                                    .height((20 + 60f * count / max).dp)
+                                    .background(
+                                        if (index == 6) iWillPrimaryInk()
+                                        else if (count > 0) MintAccent
+                                        else TrackColor,
+                                        RoundedCornerShape(IWillMetrics.RadiusPill)
+                                    )
+                            )
+                            Spacer(Modifier.height(6.dp))
                             Text(
                                 days[index].dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()).take(2),
                                 color = Muted,
-                                fontSize = 10.sp
+                                fontSize = 11.sp,
+                                fontWeight = if (index == 6) FontWeight.Bold else FontWeight.Normal
                             )
                         }
                     }
@@ -1941,18 +2034,24 @@ private fun StatsScreen(
         }
         Spacer(Modifier.height(14.dp))
         GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Text(t("weekly_review"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Text(t("weekly_review"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
-                Text(t("weekly_completion").format(weekly.completionPercent), color = Blue, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                LinearProgressIndicator(progress = { weekly.completionPercent / 100f }, modifier = Modifier.fillMaxWidth().height(7.dp), color = Blue, trackColor = TrackColor)
-                Spacer(Modifier.height(9.dp))
+                Text(t("weekly_completion").format(weekly.completionPercent), color = Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { weekly.completionPercent / 100f },
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(IWillMetrics.RadiusPill)),
+                    color = iWillPrimaryInk(),
+                    trackColor = TrackColor
+                )
+                Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(t("weekly_completed").format(weekly.completedCheckIns), color = MaterialTheme.colorScheme.tertiary, fontSize = 11.sp)
-                    Text(t("weekly_missed").format(weekly.missedCheckIns), color = Muted, fontSize = 11.sp)
+                    Text(t("weekly_completed").format(weekly.completedCheckIns), color = IWillColors.Success, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(t("weekly_missed").format(weekly.missedCheckIns), color = Muted, fontSize = 12.sp)
                 }
-                Text(t("weekly_pending").format(weekly.pendingCheckIns), color = Blue, fontSize = 11.sp)
-                Text(t("active_resolutions_week").format(weekly.activeGoals), color = Muted, fontSize = 11.sp)
+                Text(t("weekly_pending").format(weekly.pendingCheckIns), color = Ink, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                Text(t("active_resolutions_week").format(weekly.activeGoals), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -2163,19 +2262,20 @@ private fun StatsScreen(
             Column(Modifier.fillMaxWidth()) {
                 IWillSettingRow(
                     title = t("about_app"),
-                    subtitle = t("creators"),
+                    subtitle = "${t("version_info")}\n${t("creators")}",
                     trailing = {
                         Text(
-                            t("version_info"),
+                            "v1.4.0",
                             color = Muted,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
                 )
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(42.dp))
         if (confirmRestore) {
             AlertDialog(
                 onDismissRequest = { confirmRestore = false },
@@ -2460,27 +2560,27 @@ private fun WeekStrip(zone: ZoneId, goals: List<Resolution>, checks: List<CheckI
                     Modifier
                         .weight(1f)
                         .shadow(if (selected) 3.dp else 0.dp, RoundedCornerShape(14.dp))
-                        .background(if (selected) Blue else TrackColor, RoundedCornerShape(14.dp))
+                        .background(if (selected) iWillPrimaryInk() else TrackColor, RoundedCornerShape(14.dp))
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase(Locale.getDefault()).take(3),
-                        color = if (selected) Color.White.copy(alpha = 0.85f) else Muted,
+                        color = if (selected) iWillOnPrimaryInk().copy(alpha = 0.85f) else Muted,
                         fontSize = 9.sp,
                         maxLines = 1
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         date.dayOfMonth.toString(),
-                        color = if (selected) Color.White else Ink,
+                        color = if (selected) iWillOnPrimaryInk() else Ink,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         maxLines = 1
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        if (hasCheckIn) Box(Modifier.size(5.dp).background(if (selected) Color.White else MintAccent, CircleShape))
-                        if (hasDeadline) Box(Modifier.size(5.dp).background(if (selected) Color.White else CoralAccent, CircleShape))
+                        if (hasCheckIn) Box(Modifier.size(5.dp).background(if (selected) iWillOnPrimaryInk() else MintAccent, CircleShape))
+                        if (hasDeadline) Box(Modifier.size(5.dp).background(if (selected) iWillOnPrimaryInk() else CoralAccent, CircleShape))
                     }
                 }
             }
@@ -3207,21 +3307,31 @@ private fun CreateDialog(
     if (showDatePicker) {
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            modifier = Modifier.padding(horizontal = 16.dp),
             confirmButton = {
-                TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { millis ->
-                        val pickedDate = java.time.Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate()
-                        if (deadlineType == com.joel.resolutions.data.ResolutionDeadlineType.BEFORE_BIRTHDAY) {
-                            birthdayMonth = pickedDate.monthValue
-                            birthdayDay = pickedDate.dayOfMonth
-                        } else {
-                            selectedDate = pickedDate
+                TextButton(
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            val pickedDate = java.time.Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate()
+                            if (deadlineType == com.joel.resolutions.data.ResolutionDeadlineType.BEFORE_BIRTHDAY) {
+                                birthdayMonth = pickedDate.monthValue
+                                birthdayDay = pickedDate.dayOfMonth
+                            } else {
+                                selectedDate = pickedDate
+                            }
                         }
+                        showDatePicker = false
                     }
-                    showDatePicker = false
-                }) { Text(t("select")) }
+                ) { Text(t("select"), maxLines = 1, fontSize = 14.sp, color = iWillPrimaryInk(), fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(t("cancel")) } }
+            dismissButton = {
+                TextButton(
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    onClick = { showDatePicker = false }
+                ) { Text(t("cancel"), maxLines = 1, fontSize = 14.sp, color = Muted) }
+            }
         ) {
             DatePicker(state = datePickerState)
         }

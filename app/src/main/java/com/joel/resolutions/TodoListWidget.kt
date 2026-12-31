@@ -93,6 +93,7 @@ class TodoListWidget : AppWidgetProvider() {
                     },
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
+                setOnClickPendingIntent(R.id.widget_todo_root, openIntent)
                 setOnClickPendingIntent(R.id.widget_todo_title, openIntent)
                 setOnClickPendingIntent(R.id.widget_todo_hint, openIntent)
                 setOnClickPendingIntent(R.id.widget_todo_empty, openIntent)
@@ -123,7 +124,11 @@ class TodoListWidget : AppWidgetProvider() {
                         setViewVisibility(rowId, View.VISIBLE)
                         setTextViewText(textId, todo.text)
                         setTextColor(textId, appContext.getColor(if (todo.done) R.color.widget_muted else R.color.widget_text))
-                        setInt(textId, "setPaintFlags", if (todo.done) Paint.STRIKE_THRU_TEXT_FLAG else 0)
+                        setInt(
+                            textId,
+                            "setPaintFlags",
+                            if (todo.done) Paint.ANTI_ALIAS_FLAG or Paint.STRIKE_THRU_TEXT_FLAG else Paint.ANTI_ALIAS_FLAG
+                        )
                         setImageViewResource(checkId, if (todo.done) R.drawable.widget_todo_check_on else R.drawable.widget_todo_check_off)
                         val toggleIntent = PendingIntent.getBroadcast(
                             appContext,
