@@ -21,7 +21,8 @@ data class UserProfile(
     val hapticIntensity: Int = 2,
     val streakReminderEnabled: Boolean = false,
     val streakReminderHour: Int = 20,
-    val streakReminderMinute: Int = 0
+    val streakReminderMinute: Int = 0,
+    val hasSeenTour: Boolean = false
 )
 
 object UserPreferences {
@@ -41,6 +42,7 @@ object UserPreferences {
     private const val KEY_STREAK_REMINDER_ENABLED = "streak_reminder_enabled"
     private const val KEY_STREAK_REMINDER_HOUR = "streak_reminder_hour"
     private const val KEY_STREAK_REMINDER_MINUTE = "streak_reminder_minute"
+    private const val KEY_TOUR_SEEN = "has_seen_tour"
 
     fun load(context: Context): UserProfile {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -59,7 +61,8 @@ object UserPreferences {
             hapticIntensity = p.getInt(KEY_HAPTIC_INTENSITY, 2).coerceIn(0, 2),
             streakReminderEnabled = p.getBoolean(KEY_STREAK_REMINDER_ENABLED, false),
             streakReminderHour = p.getInt(KEY_STREAK_REMINDER_HOUR, 20).coerceIn(0, 23),
-            streakReminderMinute = p.getInt(KEY_STREAK_REMINDER_MINUTE, 0).coerceIn(0, 59)
+            streakReminderMinute = p.getInt(KEY_STREAK_REMINDER_MINUTE, 0).coerceIn(0, 59),
+            hasSeenTour = p.getBoolean(KEY_TOUR_SEEN, false)
         )
     }
 
@@ -80,6 +83,7 @@ object UserPreferences {
             .putBoolean(KEY_STREAK_REMINDER_ENABLED, profile.streakReminderEnabled)
             .putInt(KEY_STREAK_REMINDER_HOUR, profile.streakReminderHour.coerceIn(0, 23))
             .putInt(KEY_STREAK_REMINDER_MINUTE, profile.streakReminderMinute.coerceIn(0, 59))
+            .putBoolean(KEY_TOUR_SEEN, profile.hasSeenTour)
             .apply()
     }
 }

@@ -226,12 +226,14 @@ fun ResolutionsApp(
     var editing by remember { mutableStateOf<Resolution?>(null) }
     var deleteCandidate by remember { mutableStateOf<Resolution?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showTour by remember { mutableStateOf(!profile.hasSeenTour) }
     var searchQuery by remember { mutableStateOf("") }
     LaunchedEffect(actionEvent) {
         when (launchAction) {
             MainActivity.ACTION_NEW_RESOLUTION -> { menuExpanded = false; create = true }
             MainActivity.ACTION_OPEN_GOALS -> { menuExpanded = false; tab = 1 }
-            MainActivity.ACTION_OPEN_INSIGHTS -> { menuExpanded = false; tab = 4 }
+            MainActivity.ACTION_OPEN_INSIGHTS -> { menuExpanded = false; showSettings = false; tab = 4 }
         }
     }
     var backupStatus by remember { mutableStateOf("") }
@@ -343,6 +345,7 @@ fun ResolutionsApp(
                     onSearchQueryChange = { searchQuery = it },
                     onSeeAll = { tab = 1 },
                     onOpenInsights = { tab = 4 },
+                    onOpenSettings = { showSettings = true },
                     onOpenBalance = { tab = 3 },
                     onAdd = { create = true },
                     onToggleTheme = { enabled ->
@@ -362,6 +365,7 @@ fun ResolutionsApp(
                     onCheck = { id -> scope.launch { dao.saveCheckIn(CheckIn(id, today, id !in doneToday)); ResolutionProgressWidget.refresh(context) } },
                     onEdit = { editing = it },
                     onDelete = { deleteCandidate = it },
+                    onAdd = { create = true },
                     onUpdate = { updated ->
                         scope.launch {
                             dao.updateResolution(updated)
@@ -383,6 +387,7 @@ fun ResolutionsApp(
                     hasWrite = calendarHasWrite,
                     permissionTick = calendarPermissionTick,
                     onRequestPermissions = requestCalendarPermissions,
+                    onAdd = { create = true },
                     onPermissionStateRefresh = {
                         calendarHasRead = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
                         calendarHasWrite = ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -401,17 +406,24 @@ fun ResolutionsApp(
                         val first = goals.firstOrNull { it.id in doneToday } ?: goals.firstOrNull()
                         first?.let { dao.saveCheckIn(CheckIn(it.id, today, it.id in doneToday, note.trim())); ResolutionProgressWidget.refresh(context) }
                     } },
+                    onOpenSettings = { showSettings = true },
+                    onAdd = { create = true }
+                )
+            }
+            }
+            if (showSettings) {
+                SettingsSheet(
+                    profile = profile,
+                    zone = appZone,
                     backupStatus = backupStatus,
                     backupStatusCount = backupStatusCount,
+                    onClose = { showSettings = false },
                     onBackup = { exportLauncher.launch("resolutions-backup.json") },
                     onRestore = { importLauncher.launch(arrayOf("application/json", "text/json")) },
-                    currentLanguage = language,
-                    darkTheme = profile.darkTheme,
-                    lowEndTransitions = profile.lowEndTransitions,
-                    hapticIntensity = profile.hapticIntensity,
-                    streakReminderEnabled = profile.streakReminderEnabled,
-                    streakReminderHour = profile.streakReminderHour,
-                    streakReminderMinute = profile.streakReminderMinute,
+                    onReplayTour = {
+                        showSettings = false
+                        showTour = true
+                    },
                     onLanguageChange = { code ->
                         val updated = profile.copy(languageCode = code)
                         UserPreferences.save(context, updated)
@@ -447,6 +459,15 @@ fun ResolutionsApp(
                     }
                 )
             }
+            if (showTour) {
+                QuickTourDialog(
+                    onFinish = {
+                        val updated = profile.copy(hasSeenTour = true)
+                        UserPreferences.save(context, updated)
+                        profile = updated
+                        showTour = false
+                    }
+                )
             }
             if (create) CreateDialog(
                 onClose = { create = false },
@@ -808,6 +829,7 @@ private fun HomeScreen(
     onSearchQueryChange: (String) -> Unit,
     onSeeAll: () -> Unit,
     onOpenInsights: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     onOpenBalance: () -> Unit = {},
     onAdd: () -> Unit = {},
     onToggleTheme: (Boolean) -> Unit,
@@ -868,8 +890,8 @@ private fun HomeScreen(
                         )
                         IWillHeaderDisc(
                             icon = Icons.Default.Settings,
-                            contentDescription = t("insights_backup_settings"),
-                            onClick = onOpenInsights
+                            contentDescription = "Settings",
+                            onClick = onOpenSettings
                         )
                     }
                 }
@@ -938,6 +960,14 @@ private fun HomeScreen(
                     ) {
                         Text(t("get_started"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Tip: tap the gear icon anytime for reminders, dark mode, and backups.",
+                        color = Muted,
+                        fontSize = 11.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
                 }
             }
         } else {
@@ -1097,6 +1127,7 @@ private fun GoalsScreen(
     onCheck: (Long) -> Unit,
     onEdit: (Resolution) -> Unit,
     onDelete: (Resolution) -> Unit,
+    onAdd: () -> Unit = {},
     onUpdate: (Resolution) -> Unit
 ) {
     val context = LocalContext.current
@@ -1129,51 +1160,109 @@ private fun GoalsScreen(
                 }
         )
 
-    Column(Modifier.fillMaxSize().padding(horizontal = IWillMetrics.ScreenGutter, vertical = 16.dp)) {
-        Text(t("all_goals"), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-        Text(t("filter_help"), color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Active" to "active", "Completed" to "completed", "Archived" to "archived").forEach { (value, key) ->
-                FilterChip(selected = filter == value, onClick = { filter = value }, label = { Text(t(key)) })
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        // Wrap category chips across rows so labels stay horizontal on small screens.
-        categories.chunked(3).forEach { rowCats ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                rowCats.forEach { cat ->
-                    FilterChip(selected = categoryFilter == cat, onClick = { categoryFilter = cat }, label = { Text(localizedCategory(cat)) })
+    Column(Modifier.fillMaxSize().padding(start = IWillMetrics.ScreenGutter, end = IWillMetrics.ScreenGutter, top = 16.dp)) {
+        Text(
+            t("all_goals"),
+            color = Ink,
+            fontSize = 32.sp,
+            lineHeight = 38.sp,
+            letterSpacing = (-0.6).sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            "All your goals and daily habits in one place.",
+            color = Muted,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+        Spacer(Modifier.height(14.dp))
+        if (goals.isEmpty()) {
+            GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    IWillStackedFoldersIllustration()
+                    Spacer(Modifier.height(10.dp))
+                    Text("No goals yet", color = Ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Create your first resolution or daily habit to track your progress here.",
+                        color = Muted,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Button(
+                        onClick = onAdd,
+                        modifier = Modifier.height(48.dp),
+                        shape = RoundedCornerShape(IWillMetrics.RadiusPill),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = iWillPrimaryInk(),
+                            contentColor = iWillOnPrimaryInk()
+                        ),
+                        contentPadding = PaddingValues(horizontal = 28.dp)
+                    ) {
+                        Text("Create your first goal", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(t("sort_by"), color = Muted, fontSize = 11.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Deadline" to "deadline", "Title" to "title", "Newest" to "newest").forEach { (value, key) ->
-                FilterChip(selected = sortBy == value, onClick = { sortBy = value }, label = { Text(t(key)) })
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Active" to "active", "Completed" to "completed", "Archived" to "archived").forEach { (value, key) ->
+                    IWillChoicePill(label = t(key), selected = filter == value, onClick = { filter = value })
+                }
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        if (goals.isEmpty()) EmptyCard()
-        else if (filtered.isEmpty()) Text(t("no_goals_filter"), color = Muted, fontSize = 13.sp)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(filtered, key = { it.id }) { goal ->
-                val created = java.time.Instant.ofEpochMilli(goal.createdAt).atZone(zone).toLocalDate()
-                val deadline = java.time.Instant.ofEpochMilli(goal.targetDate).atZone(zone).toLocalDate()
-                val canCheck = !goal.archived && goal.completedAt == null &&
-                    !today.isBefore(created) && !today.isAfter(deadline)
-                GoalCard(
-                    goal = goal,
-                    progress = ProgressEngine.progress(goal, checks, today, zone),
-                    canCheckIn = canCheck,
-                    today = today,
-                    zone = zone,
-                    onCheck = onCheck,
-                    onEdit = onEdit,
-                    onDelete = onDelete,
-                    onUpdate = onUpdate
-                )
+            Spacer(Modifier.height(10.dp))
+            categories.chunked(3).forEach { rowCats ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                    rowCats.forEach { cat ->
+                        IWillChoicePill(label = localizedCategory(cat), selected = categoryFilter == cat, onClick = { categoryFilter = cat })
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            IWillEyebrow(t("sort_by"))
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Deadline" to "deadline", "Title" to "title", "Newest" to "newest").forEach { (value, key) ->
+                    IWillChoicePill(label = t(key), selected = sortBy == value, onClick = { sortBy = value })
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            if (filtered.isEmpty()) {
+                GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                    Text(
+                        t("no_goals_filter"),
+                        color = Muted,
+                        fontSize = 14.sp,
+                        modifier = Modifier.fillMaxWidth().padding(20.dp)
+                    )
+                }
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 44.dp)
+                ) {
+                    items(filtered, key = { it.id }) { goal ->
+                        val created = java.time.Instant.ofEpochMilli(goal.createdAt).atZone(zone).toLocalDate()
+                        val deadline = java.time.Instant.ofEpochMilli(goal.targetDate).atZone(zone).toLocalDate()
+                        val canCheck = !goal.archived && goal.completedAt == null &&
+                            !today.isBefore(created) && !today.isAfter(deadline)
+                        GoalCard(
+                            goal = goal,
+                            progress = ProgressEngine.progress(goal, checks, today, zone),
+                            canCheckIn = canCheck,
+                            today = today,
+                            zone = zone,
+                            onCheck = onCheck,
+                            onEdit = onEdit,
+                            onDelete = onDelete,
+                            onUpdate = onUpdate
+                        )
+                    }
+                }
             }
         }
     }
@@ -1189,6 +1278,7 @@ private fun CalendarScreen(
     hasWrite: Boolean,
     permissionTick: Int,
     onRequestPermissions: (Array<String>) -> Unit,
+    onAdd: () -> Unit = {},
     onPermissionStateRefresh: () -> Unit
 ) {
     val context = LocalContext.current
@@ -1240,7 +1330,13 @@ private fun CalendarScreen(
                 }
             }) { Text(if (hasRead) t("refresh") else t("connect_calendar")) }
         }
-        Text(formatLocalDate(LocalDate.now(zone), "EEEE, d MMMM yyyy"), color = Muted, fontSize = 13.sp)
+        Text(
+            "See upcoming due dates and optionally link them to your phone calendar.",
+            color = Muted,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+        )
+        Text(formatLocalDate(LocalDate.now(zone), "EEEE, d MMMM yyyy"), color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(12.dp))
         GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
             Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -1297,6 +1393,23 @@ private fun CalendarScreen(
             item {
                 Spacer(Modifier.height(4.dp))
                 Text(t("resolution_deadlines"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            }
+            if (goals.isEmpty()) {
+                item {
+                    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("No goal deadlines yet", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(
+                                "Goals with a target date will appear right here so you can stay ahead.",
+                                color = Muted,
+                                fontSize = 13.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
+                            )
+                            IWillChoicePill(label = "Add a goal", selected = true, onClick = onAdd)
+                        }
+                    }
+                }
             }
             items(goals, key = { "goal-${it.id}" }) { goal ->
                 val last = checks.filter { it.resolutionId == goal.id && it.completed }.maxByOrNull { it.day }
@@ -1375,8 +1488,14 @@ private fun BalanceScreen(lifeDao: LifeReviewDao, zone: ZoneId) {
         item {
             EnterAnimated(0) {
                 Column(Modifier.padding(top = 10.dp)) {
-                    Text(t("balance_title"), color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
-                    Text(t("balance_help"), color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text(t("balance_title"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 32.sp, letterSpacing = (-0.6).sp)
+                    Text(
+                        "Rate each area of life from 1 to 10 once a week to spot what needs attention.",
+                        color = Muted,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
                 }
             }
         }
@@ -1831,25 +1950,9 @@ private fun StatsScreen(
     zone: ZoneId,
     todayReflection: String,
     onSaveReflection: (String) -> Unit,
-    backupStatus: String,
-    backupStatusCount: Int,
-    onBackup: () -> Unit,
-    onRestore: () -> Unit,
-    currentLanguage: AppLanguage,
-    darkTheme: Boolean,
-    lowEndTransitions: Boolean,
-    hapticIntensity: Int,
-    streakReminderEnabled: Boolean,
-    streakReminderHour: Int,
-    streakReminderMinute: Int,
-    onLanguageChange: (String) -> Unit,
-    onThemeChange: (Boolean) -> Unit,
-    onTransitionModeChange: (Boolean) -> Unit,
-    onHapticIntensityChange: (Int) -> Unit,
-    onStreakReminderChange: (Boolean, Int, Int) -> Unit
+    onOpenSettings: () -> Unit = {},
+    onAdd: () -> Unit = {}
 ) {
-    val context = LocalContext.current
-    var confirmRestore by remember { mutableStateOf(false) }
     val today = LocalDate.now(zone)
     val weekly = ProgressEngine.weeklyReview(goals, checks, today, zone)
     val streaks = ProgressEngine.streakSummary(goals, checks, today, zone)
@@ -1863,27 +1966,58 @@ private fun StatsScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = IWillMetrics.ScreenGutter, vertical = 18.dp)
+            .padding(start = IWillMetrics.ScreenGutter, end = IWillMetrics.ScreenGutter, top = 16.dp, bottom = 44.dp)
     ) {
-        Text(
-            t("your_insights"),
-            color = Ink,
-            fontSize = 36.sp,
-            lineHeight = 42.sp,
-            letterSpacing = (-0.8).sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            "Small wins, adding up.",
-            color = if (LocalIsDarkTheme.current) Color(0xFFB4C0C4) else IWillColors.InkSoft,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    t("your_insights"),
+                    color = Ink,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    letterSpacing = (-0.8).sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "See your streaks, charts, and daily notes.",
+                    color = if (LocalIsDarkTheme.current) Color(0xFFB4C0C4) else IWillColors.InkSoft,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            IWillHeaderDisc(
+                icon = Icons.Default.Settings,
+                contentDescription = "Settings",
+                onClick = onOpenSettings
+            )
+        }
+        Spacer(Modifier.height(16.dp))
         StreakHeroCard(streaks, checks, goals, dailyProgress, today, zone)
-        Spacer(Modifier.height(20.dp))
-        IWillEyebrow(t("my_resolutions"))
+        if (goals.isEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            IWillMintCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Your charts start with one check-in", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(
+                            "Add a goal with + and check it off on Home to see your progress grow here.",
+                            color = Muted,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    IWillChoicePill(label = "Add", selected = true, onClick = onAdd)
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        IWillEyebrow("Overview")
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(t("active_goals"), ProgressEngine.dailyProgress(goals, checks, today, zone).total.toString(), MintAccent, Modifier.weight(1f))
@@ -2073,222 +2207,459 @@ private fun StatsScreen(
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                Text(t("language"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(t("language_help"), color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.height(8.dp))
-                AppLanguage.entries.chunked(2).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { lang ->
-                            FilterChip(
-                                selected = currentLanguage == lang,
-                                onClick = { onLanguageChange(lang.code) },
-                                label = { Text(lang.nativeName) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        IWillEyebrow("Preferences")
-        Spacer(Modifier.height(8.dp))
-        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth()) {
-                IWillSettingRow(
-                    title = t("appearance"),
-                    subtitle = t("dark_mode_help"),
-                    icon = Icons.Default.Palette,
-                    trailing = {
-                        IWillSwitch(checked = darkTheme, onCheckedChange = onThemeChange)
-                    }
-                )
-                IWillRowDivider()
-                IWillSettingRow(
-                    title = "Daily streak reminder",
-                    subtitle = if (streakReminderEnabled) "Next check-in at %02d:%02d".format(streakReminderHour, streakReminderMinute)
-                    else "A gentle nudge before the day ends",
-                    icon = Icons.Default.Schedule,
-                    trailing = {
-                        IWillSwitch(
-                            checked = streakReminderEnabled,
-                            onCheckedChange = { onStreakReminderChange(it, streakReminderHour, streakReminderMinute) }
-                        )
-                    }
-                )
-                if (streakReminderEnabled) {
-                    var reminderTime by remember(streakReminderHour, streakReminderMinute) {
-                        mutableStateOf("%02d:%02d".format(streakReminderHour, streakReminderMinute))
-                    }
-                    OutlinedTextField(
-                        value = reminderTime,
-                        onValueChange = { value ->
-                            reminderTime = value.filter { it.isDigit() || it == ':' }.take(5)
-                            val parts = reminderTime.split(":")
-                            val hour = parts.getOrNull(0)?.toIntOrNull()
-                            val minute = parts.getOrNull(1)?.toIntOrNull()
-                            if (hour != null && minute != null && hour in 0..23 && minute in 0..59) {
-                                onStreakReminderChange(true, hour, minute)
-                            }
-                        },
-                        label = { Text("Reminder time") },
-                        leadingIcon = { Icon(Icons.Default.Schedule, contentDescription = null, tint = Ink) },
-                        supportingText = { Text("24-hour format · follows your device time zone") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
+        Spacer(Modifier.height(42.dp))
+    }
+}
+
+/** Dedicated full-screen Settings sheet separated from Stats, with collapsible Advanced section. */
+@Composable
+private fun SettingsSheet(
+    profile: UserProfile,
+    zone: ZoneId,
+    backupStatus: String,
+    backupStatusCount: Int,
+    onClose: () -> Unit,
+    onBackup: () -> Unit,
+    onRestore: () -> Unit,
+    onReplayTour: () -> Unit,
+    onLanguageChange: (String) -> Unit,
+    onThemeChange: (Boolean) -> Unit,
+    onTransitionModeChange: (Boolean) -> Unit,
+    onHapticIntensityChange: (Int) -> Unit,
+    onStreakReminderChange: (Boolean, Int, Int) -> Unit
+) {
+    val context = LocalContext.current
+    val currentLanguage = AppLanguage.fromCode(profile.languageCode)
+    val isDark = LocalIsDarkTheme.current
+    var confirmRestore by remember { mutableStateOf(false) }
+    var advancedExpanded by remember { mutableStateOf(false) }
+    var languageExpanded by remember { mutableStateOf(false) }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(Modifier.fillMaxSize().iWillHeroBackdrop()) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = IWillMetrics.ScreenGutter, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IWillHeaderDisc(
+                        icon = Icons.Default.ChevronLeft,
+                        contentDescription = t("back"),
+                        onClick = onClose,
+                        size = 42.dp
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        "Settings",
+                        color = Ink,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 28.sp,
+                        letterSpacing = (-0.5).sp
                     )
                 }
-                if (Build.VERSION.SDK_INT >= 31) {
-                    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                    val canExact = alarmManager.canScheduleExactAlarms()
-                    IWillRowDivider()
-                    IWillSettingRow(
-                        title = t("exact_alarms"),
-                        subtitle = t("exact_alarms_help"),
-                        icon = Icons.Default.NotificationsActive,
-                        iconBg = if (!canExact && !LocalIsDarkTheme.current) IWillColors.YellowCard else null,
-                        trailing = {
-                            if (canExact) {
-                                Text(
-                                    "Allowed",
-                                    color = IWillColors.Success,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
+
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = IWillMetrics.ScreenGutter),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IWillEyebrow("Appearance & Reminders")
+                    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                        Column(Modifier.fillMaxWidth()) {
+                            IWillSettingRow(
+                                title = t("appearance"),
+                                subtitle = "Switch between bright day mode and dark mode.",
+                                icon = Icons.Default.Palette,
+                                trailing = {
+                                    IWillSwitch(checked = profile.darkTheme, onCheckedChange = onThemeChange)
+                                }
+                            )
+                            IWillRowDivider()
+                            IWillSettingRow(
+                                title = "Daily check-in reminder",
+                                subtitle = if (profile.streakReminderEnabled)
+                                    "Reminds you every day at %02d:%02d".format(profile.streakReminderHour, profile.streakReminderMinute)
+                                else "Get a gentle nudge before the day ends.",
+                                icon = Icons.Default.Schedule,
+                                trailing = {
+                                    IWillSwitch(
+                                        checked = profile.streakReminderEnabled,
+                                        onCheckedChange = { onStreakReminderChange(it, profile.streakReminderHour, profile.streakReminderMinute) }
+                                    )
+                                }
+                            )
+                            if (profile.streakReminderEnabled) {
+                                var reminderTime by remember(profile.streakReminderHour, profile.streakReminderMinute) {
+                                    mutableStateOf("%02d:%02d".format(profile.streakReminderHour, profile.streakReminderMinute))
+                                }
+                                OutlinedTextField(
+                                    value = reminderTime,
+                                    onValueChange = { value ->
+                                        reminderTime = value.filter { it.isDigit() || it == ':' }.take(5)
+                                        val parts = reminderTime.split(":")
+                                        val hour = parts.getOrNull(0)?.toIntOrNull()
+                                        val minute = parts.getOrNull(1)?.toIntOrNull()
+                                        if (hour != null && minute != null && hour in 0..23 && minute in 0..59) {
+                                            onStreakReminderChange(true, hour, minute)
+                                        }
+                                    },
+                                    label = { Text("Reminder time (24-hour)") },
+                                    leadingIcon = { Icon(Icons.Default.Schedule, contentDescription = null, tint = Ink) },
+                                    supportingText = { Text("Example: 20:00 for 8:00 PM") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
                                 )
-                            } else {
-                                IWillChoicePill(
-                                    label = t("exact_alarms_enable"),
-                                    selected = true,
-                                    onClick = {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                                                    .setData(Uri.parse("package:${context.packageName}"))
+                            }
+                            if (Build.VERSION.SDK_INT >= 31) {
+                                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                                val canExact = alarmManager.canScheduleExactAlarms()
+                                IWillRowDivider()
+                                IWillSettingRow(
+                                    title = "On-time alarms",
+                                    subtitle = if (canExact) "Reminders will ring right on the minute."
+                                    else "Allow exact alarms so reminders aren't delayed.",
+                                    icon = Icons.Default.NotificationsActive,
+                                    iconBg = if (!canExact && !isDark) IWillColors.YellowCard else null,
+                                    trailing = {
+                                        if (canExact) {
+                                            Text(
+                                                "Allowed",
+                                                color = IWillColors.Success,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 14.sp
+                                            )
+                                        } else {
+                                            IWillChoicePill(
+                                                label = "Allow",
+                                                selected = true,
+                                                onClick = {
+                                                    runCatching {
+                                                        context.startActivity(
+                                                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                                                .setData(Uri.parse("package:${context.packageName}"))
+                                                        )
+                                                    }
+                                                }
                                             )
                                         }
                                     }
                                 )
                             }
                         }
-                    )
-                }
-                IWillRowDivider()
-                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IWillIconDisc(icon = Icons.Default.Vibration)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(t("haptic_feedback"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(t("haptic_feedback_help"), color = Muted, fontSize = 13.sp)
-                        }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf(0 to "haptic_off", 1 to "haptic_light", 2 to "haptic_full").forEach { (level, label) ->
-                            IWillChoicePill(
-                                label = t(label),
-                                selected = hapticIntensity == level,
-                                onClick = { onHapticIntensityChange(level) },
-                                modifier = Modifier.weight(1f)
+
+                    Spacer(Modifier.height(4.dp))
+                    IWillEyebrow("Language & Help")
+                    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                        Column(Modifier.fillMaxWidth()) {
+                            IWillSettingRow(
+                                title = t("language"),
+                                subtitle = currentLanguage.nativeName,
+                                icon = Icons.Default.Translate,
+                                trailing = {
+                                    Icon(
+                                        if (languageExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                        contentDescription = null,
+                                        tint = Muted
+                                    )
+                                },
+                                onClick = { languageExpanded = !languageExpanded }
+                            )
+                            AnimatedVisibility(visible = languageExpanded) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    AppLanguage.entries.chunked(2).forEach { row ->
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                            row.forEach { lang ->
+                                                IWillChoicePill(
+                                                    label = lang.nativeName,
+                                                    selected = currentLanguage == lang,
+                                                    onClick = { onLanguageChange(lang.code) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+                            IWillRowDivider()
+                            IWillSettingRow(
+                                title = "Replay quick guide",
+                                subtitle = "See the 3-step overview of how the app works.",
+                                icon = Icons.Default.Star,
+                                onClick = onReplayTour
                             )
                         }
                     }
+
+                    Spacer(Modifier.height(4.dp))
+                    IWillEyebrow("Advanced")
+                    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                        Column(Modifier.fillMaxWidth()) {
+                            IWillSettingRow(
+                                title = "Advanced options",
+                                subtitle = "Vibration, animations, and time zone",
+                                icon = Icons.Default.Settings,
+                                trailing = {
+                                    Icon(
+                                        if (advancedExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                        contentDescription = null,
+                                        tint = Muted
+                                    )
+                                },
+                                onClick = { advancedExpanded = !advancedExpanded }
+                            )
+                            AnimatedVisibility(visible = advancedExpanded) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    IWillRowDivider()
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            IWillIconDisc(icon = Icons.Default.Vibration)
+                                            Spacer(Modifier.width(14.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(t("haptic_feedback"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                                Text("Gentle tap vibration on buttons and check-ins.", color = Muted, fontSize = 12.sp)
+                                            }
+                                        }
+                                        Spacer(Modifier.height(10.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                            listOf(0 to "haptic_off", 1 to "haptic_light", 2 to "haptic_full").forEach { (level, label) ->
+                                                IWillChoicePill(
+                                                    label = t(label),
+                                                    selected = profile.hapticIntensity == level,
+                                                    onClick = { onHapticIntensityChange(level) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    IWillRowDivider()
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
+                                        Text(t("transition_mode"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                        Text("Choose lighter animations if the app feels slow.", color = Muted, fontSize = 12.sp)
+                                        Spacer(Modifier.height(10.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                            IWillChoicePill(
+                                                label = t("full_screen_transitions"),
+                                                selected = !profile.lowEndTransitions,
+                                                onClick = { onTransitionModeChange(false) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            IWillChoicePill(
+                                                label = t("low_end_transitions"),
+                                                selected = profile.lowEndTransitions,
+                                                onClick = { onTransitionModeChange(true) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+                                    IWillRowDivider()
+                                    IWillSettingRow(
+                                        title = "Time zone",
+                                        subtitle = if (profile.timeZoneId == AppTimeZone.FOLLOW_DEVICE)
+                                            "Following phone (${zone.id})"
+                                        else
+                                            "Fixed (${zone.id})",
+                                        icon = Icons.Default.Schedule
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+                    IWillEyebrow("Privacy & Data")
+                    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                        Column(Modifier.fillMaxWidth()) {
+                            IWillSettingRow(
+                                title = t("offline_privacy"),
+                                subtitle = "Everything stays on this phone — no account or internet needed.",
+                                icon = Icons.Default.PrivacyTip
+                            )
+                            IWillRowDivider()
+                            IWillSettingRow(
+                                title = t("export_backup"),
+                                subtitle = "Save your goals, check-ins, and tasks to a file.",
+                                icon = Icons.Default.Save,
+                                onClick = onBackup
+                            )
+                            IWillRowDivider()
+                            IWillSettingRow(
+                                title = t("restore_backup"),
+                                subtitle = "Load goals and tasks from a saved backup file.",
+                                icon = Icons.Default.TrendingUp,
+                                onClick = { confirmRestore = true }
+                            )
+                            if (backupStatus.isNotBlank()) {
+                                Text(
+                                    if (backupStatus == "backup_restored") t(backupStatus).format(backupStatusCount) else t(backupStatus),
+                                    color = IWillColors.Success,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+                    IWillEyebrow("About")
+                    GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
+                        Column(Modifier.fillMaxWidth()) {
+                            IWillSettingRow(
+                                title = t("about_app"),
+                                subtitle = "${t("version_info")}\n${t("creators")}",
+                                trailing = {
+                                    Text(
+                                        "v1.4.0",
+                                        color = Muted,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
                 }
-                IWillRowDivider()
-                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
-                    Text(t("transition_mode"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(t("transition_mode_help"), color = Muted, fontSize = 13.sp)
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        IWillChoicePill(
-                            label = t("full_screen_transitions"),
-                            selected = !lowEndTransitions,
-                            onClick = { onTransitionModeChange(false) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        IWillChoicePill(
-                            label = t("low_end_transitions"),
-                            selected = lowEndTransitions,
-                            onClick = { onTransitionModeChange(true) },
-                            modifier = Modifier.weight(1f)
+            }
+        }
+    }
+
+    if (confirmRestore) {
+        AlertDialog(
+            onDismissRequest = { confirmRestore = false },
+            title = { Text(t("restore_confirmation_title")) },
+            text = { Text(t("restore_confirmation")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRestore = false
+                    onRestore()
+                }) { Text(t("choose_backup")) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text(t("cancel")) } }
+        )
+    }
+}
+
+/** Friendly 3-step skippable walkthrough shown once after onboarding or replayed from Settings. */
+@Composable
+private fun QuickTourDialog(onFinish: () -> Unit) {
+    var step by remember { mutableIntStateOf(0) }
+    val steps = listOf(
+        Triple(
+            Icons.Default.Add,
+            "Add a goal anytime",
+            "Tap the black + button at the bottom to create a daily habit or a goal with a target date."
+        ),
+        Triple(
+            Icons.Default.Check,
+            "Check in each day",
+            "Tap a goal on Home to mark today done and watch your yellow streak card fill up."
+        ),
+        Triple(
+            Icons.Default.Insights,
+            "Progress & Settings",
+            "Open Stats for your charts and daily notes. Tap the gear icon anytime for reminders, dark mode, and backups."
+        )
+    )
+    val (icon, title, body) = steps[step]
+    val isLast = step == steps.lastIndex
+    val isDark = LocalIsDarkTheme.current
+
+    Dialog(onDismissRequest = onFinish) {
+        Surface(
+            color = if (isDark) IWillColors.DarkGlassStrong else Color.White,
+            shape = RoundedCornerShape(IWillMetrics.CardRadius),
+            border = BorderStroke(1.dp, if (isDark) IWillColors.DarkGlassBorder else IWillColors.Outline),
+            shadowElevation = 12.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                IWillIconDisc(
+                    icon = icon,
+                    size = 64.dp,
+                    iconSize = 30.dp
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "STEP ${step + 1} OF ${steps.size}",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    title,
+                    color = Ink,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    body,
+                    color = Muted,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    steps.indices.forEach { i ->
+                        Box(
+                            Modifier
+                                .height(7.dp)
+                                .width(if (i == step) 22.dp else 7.dp)
+                                .background(
+                                    if (i == step) iWillPrimaryInk() else TrackColor,
+                                    CircleShape
+                                )
                         )
                     }
                 }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        IWillEyebrow("Privacy & Data")
-        Spacer(Modifier.height(8.dp))
-        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth()) {
-                IWillSettingRow(
-                    title = t("offline_privacy"),
-                    subtitle = t("offline_privacy_help"),
-                    icon = Icons.Default.PrivacyTip
-                )
-                IWillRowDivider()
-                IWillSettingRow(
-                    title = t("export_backup"),
-                    subtitle = t("backup_help"),
-                    icon = Icons.Default.Save,
-                    onClick = onBackup
-                )
-                IWillRowDivider()
-                IWillSettingRow(
-                    title = t("restore_backup"),
-                    subtitle = t("restore_warning"),
-                    icon = Icons.Default.TrendingUp,
-                    onClick = { confirmRestore = true }
-                )
-                if (backupStatus.isNotBlank()) {
-                    Text(
-                        if (backupStatus == "backup_restored") t(backupStatus).format(backupStatusCount) else t(backupStatus),
-                        color = IWillColors.Success,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
-                    )
+                Spacer(Modifier.height(20.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onFinish, modifier = Modifier.weight(1f)) {
+                        Text("Skip", color = Muted, fontWeight = FontWeight.SemiBold)
+                    }
+                    Button(
+                        onClick = { if (isLast) onFinish() else step++ },
+                        modifier = Modifier.weight(1.4f).height(48.dp),
+                        shape = RoundedCornerShape(IWillMetrics.RadiusPill),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = iWillPrimaryInk(),
+                            contentColor = iWillOnPrimaryInk()
+                        )
+                    ) {
+                        Text(if (isLast) "Got it" else "Next", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-        }
-        Spacer(Modifier.height(20.dp))
-        IWillEyebrow("About")
-        Spacer(Modifier.height(8.dp))
-        GlassCard(shape = RoundedCornerShape(IWillMetrics.CardRadius)) {
-            Column(Modifier.fillMaxWidth()) {
-                IWillSettingRow(
-                    title = t("about_app"),
-                    subtitle = "${t("version_info")}\n${t("creators")}",
-                    trailing = {
-                        Text(
-                            "v1.4.0",
-                            color = Muted,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-                )
-            }
-        }
-        Spacer(Modifier.height(42.dp))
-        if (confirmRestore) {
-            AlertDialog(
-                onDismissRequest = { confirmRestore = false },
-                title = { Text(t("restore_confirmation_title")) },
-                text = { Text(t("restore_confirmation")) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        confirmRestore = false
-                        onRestore()
-                    }) { Text(t("choose_backup")) }
-                },
-                dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text(t("cancel")) } }
-            )
         }
     }
 }
@@ -3084,9 +3455,9 @@ private fun CreateDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("More options", color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("More details (optional)", color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                             Text(
-                                "${localizedCategory(category)} · ${t(deadlineType.localizationKey)}",
+                                "Category: ${localizedCategory(category)} · Target: ${t(deadlineType.localizationKey)}",
                                 color = Muted,
                                 fontSize = 13.sp
                             )
